@@ -86,3 +86,13 @@ h1,h2{color:#7c2d12}
 #bottomnav button.active{background:linear-gradient(135deg,#fef3c7,#d1fae5);color:#7c2d12}
 .btn.gold{background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff}
 .badge.ok{background:#059669}.badge.bad{background:#dc2626}
+
+/* Centre Sale + button */
+#bottomnav button.sale-nav{position:relative;color:#047857;font-weight:800}
+.sale-plus{display:grid;place-items:center;width:52px;height:52px;margin:-26px auto 2px;border-radius:50%;background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-size:32px;font-weight:900;line-height:1;box-shadow:0 6px 16px rgba(5,150,105,.45);border:3px solid #fff}
+#bottomnav button.sale-nav.active{background:none;color:#065f46}
+#bottomnav button.sale-nav.active .sale-plus{background:linear-gradient(135deg,#b91c1c,#f97316)}
+@media(min-width:1024px){
+  #bottomnav button.sale-nav{color:#047857}
+  .sale-plus{width:34px;height:34px;margin:0;font-size:22px;border:0;box-shadow:none}
+}
