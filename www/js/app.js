@@ -26,8 +26,10 @@ function modal(html){
 function closeModal(){ document.getElementById('modalRoot').innerHTML=''; const s=document.getElementById('scanBox'); if(s&&window._scanner){ window._scanner.clear().catch(()=>{}); window._scanner=null; } }
 
 /* ---------- NAV ---------- */
-const NAV=[['dashboard','🏠','dashboard'],['billing','🧾','billing'],['products','👕','products'],['baki','📒','baki'],['bills','🗂️','bills'],['more','☰','more']];
-function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=>`<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
+const NAV=[['dashboard','🏠','dashboard'],['products','👕','products'],['sale','+','sale'],['baki','📒','baki'],['bills','🗂️','bills'],['more','☰','more']];
+function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=> r==='sale'
+  ? `<button class="sale-nav ${route==='billing'?'active':''}" onclick="BBApp.go('billing')"><span class="sale-plus">+</span>${T().sale}</button>`
+  : `<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
 function go(r){ route=r; render(); window.scrollTo(0,0); }
 
 /* ---------- AUTH / PIN ---------- */
