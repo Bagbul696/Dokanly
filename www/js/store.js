@@ -13,14 +13,24 @@ if(!state.settings) state=defaultState();
 let session = null; try{ session=JSON.parse(sessionStorage.getItem('dokanly_session')); }catch(e){}
 let saveTimer=null, firebaseReady=false, db=null, shopDocRef=null;
 
+function setBadge(txt,color){ const b=document.getElementById('syncBadge'); if(b){ b.textContent=txt; if(color) b.style.color=color; } }
+function pushNow(){
+  if(!firebaseReady || !shopDocRef) return Promise.resolve();
+  setBadge('● Syncing…','#ffd97a');
+  return shopDocRef.set(JSON.parse(JSON.stringify(state)))
+    .then(()=>setBadge('● Synced ✓','#9be29b'))
+    .catch(err=>{ console.warn('firebase sync',err); setBadge('● Offline — will sync','#e8c766'); });
+}
 function save(sync=true){
   state.updatedAt=Date.now();
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ console.warn('storage full',e); }
   if(sync && firebaseReady && shopDocRef){
     clearTimeout(saveTimer);
-    saveTimer=setTimeout(()=>{ shopDocRef.set(JSON.parse(JSON.stringify(state))).catch(err=>console.warn('firebase sync',err)); }, 800);
+    saveTimer=setTimeout(pushNow, 800);
   }
 }
+window.addEventListener('online',()=>{ if(firebaseReady) pushNow(); });
+window.addEventListener('offline',()=>{ if(firebaseReady) setBadge('● Offline — will sync','#e8c766'); });
 function log(action, detail){
   state.activity.unshift({ id:BBCore.uid('a'), at:new Date().toISOString(), user: session? session.name+' ('+session.role+')':'-', action, detail:detail||'' });
   if(state.activity.length>500) state.activity.length=500;
@@ -48,11 +58,21 @@ function initFirebase(onReady){
     try{ db.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
     shopDocRef=db.collection('shops').doc(cfg.shopId||'bagbul-bastralay');
     firebaseReady=true;
-    if(badge){badge.textContent='● Firebase'; badge.style.color='#9be29b';}
+    setBadge('● Firebase','#9be29b');
     shopDocRef.onSnapshot(snap=>{
-      if(snap.exists){ const remote=snap.data(); if(remote && (remote.updatedAt||0) > (state.updatedAt||0)){ state=Object.assign(defaultState(), remote); localStorage.setItem(KEY, JSON.stringify(state)); if(onReady) onReady('remote'); } }
-      else { shopDocRef.set(JSON.parse(JSON.stringify(state))).catch(()=>{}); }
-    }, err=>console.warn('firestore listen',err));
+      if(snap.exists){
+        const remote=snap.data();
+        if(remote && (remote.updatedAt||0) > (state.updatedAt||0)){
+          state=Object.assign(defaultState(), remote);
+          localStorage.setItem(KEY, JSON.stringify(state));
+          setBadge('● Synced ✓','#9be29b');
+          if(onReady) onReady('remote');
+        } else if((state.updatedAt||0) > ((remote&&remote.updatedAt)||0)){
+          pushNow();
+        } else setBadge('● Synced ✓','#9be29b');
+      }
+      else { pushNow(); }
+    }, err=>{ console.warn('firestore listen',err); setBadge('● Offline — will sync','#e8c766'); });
     /* daily automatic backup marker */
     const today=new Date().toISOString().slice(0,10);
     if(state.settings.lastBackup!==today){ state.settings.lastBackup=today; save(); }
