@@ -784,14 +784,15 @@ function settings(){
   <h3>☕ Donate / Buy Me a Coffee</h3>
   <label>Buy Me a Coffee link</label><input id="seDonateUrl" value="${esc(s.donateUrl||'')}" placeholder="https://www.buymeacoffee.com/yourname">
   <label>Donate UPI ID (blank = use shop UPI ID)</label><input id="seDonateUpi" value="${esc(s.donateUpiId||'')}" placeholder="yourname@upi">
-  <p class="small muted">GitHub donate button points to your public donate page. Paste your Buy Me a Coffee link here after creating it, and the Admin Panel donate buttons will use it.</p>
+  <div class="row"><div><label>Crypto network</label><input id="seCryptoNetwork" value="${esc(s.cryptoNetwork||'USDT (TRC20)')}" placeholder="USDT (TRC20)"></div><div><label>Crypto wallet address</label><input id="seCryptoWallet" value="${esc(s.cryptoWallet||'')}" placeholder="Paste wallet address"></div></div>
+  <p class="small muted">GitHub donate button points to your public donate page. Paste your Buy Me a Coffee link here after creating it, and the Admin Panel donate buttons will use it. For crypto, paste only your public wallet address — never paste seed phrase/private key.</p>
   <h3>🔄 App Update</h3><p class="small muted">Current version: <strong>${APP_VERSION}</strong></p>
   <label>Update check URL (version.json link)</label><input id="seUpdateUrl" value="${esc(s.updateUrl||'')}" placeholder="https://your-site.web.app/version.json">
   <p><button class="btn light block" onclick="BBApp.checkUpdate()">Check for Update</button></p><div id="updateBox"></div>
   <p class="small muted">${BBStore.firebaseReady?'✅ Firebase connected — data syncs in real time, daily backup on.':'Local mode. Paste your Firebase config in js/firebase-config.js for real-time sync + daily cloud backup (setup guide).'}</p></div>`;
 }
 function setLogo(input){ const f=input.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ S().settings.logo=e.target.result; BBStore.save(); render(); }; r.readAsDataURL(f); }
-function saveSettings(){ const v=id=>document.getElementById(id).value.trim(); Object.assign(S().settings,{shopName:v('seShop'),phone:v('sePhone'),upiId:v('seUpi'),gstin:v('seGstin'),address:v('seAddr'),footer:v('seFooter'),printSize:document.getElementById('sePrint').value,pin:v('sePin'),theme:{primary:document.getElementById('seThemeP').value,accent:document.getElementById('seThemeA').value},updateUrl:v('seUpdateUrl'),donateUrl:v('seDonateUrl'),donateUpiId:v('seDonateUpi'),coins:{enabled:document.getElementById('seCoinOn').value==='on',perHundred:BBCore.num(document.getElementById('seCoinPer').value),valuePerCoin:BBCore.num(document.getElementById('seCoinVal').value),maxRedeemPct:BBCore.num(document.getElementById('seCoinMax').value),minRedeem:BBCore.num(document.getElementById('seCoinMin').value)}}); log('Settings updated',''); save('Saved ✓'); }
+function saveSettings(){ const v=id=>document.getElementById(id).value.trim(); Object.assign(S().settings,{shopName:v('seShop'),phone:v('sePhone'),upiId:v('seUpi'),gstin:v('seGstin'),address:v('seAddr'),footer:v('seFooter'),printSize:document.getElementById('sePrint').value,pin:v('sePin'),theme:{primary:document.getElementById('seThemeP').value,accent:document.getElementById('seThemeA').value},updateUrl:v('seUpdateUrl'),donateUrl:v('seDonateUrl'),donateUpiId:v('seDonateUpi'),cryptoNetwork:v('seCryptoNetwork'),cryptoWallet:v('seCryptoWallet'),coins:{enabled:document.getElementById('seCoinOn').value==='on',perHundred:BBCore.num(document.getElementById('seCoinPer').value),valuePerCoin:BBCore.num(document.getElementById('seCoinVal').value),maxRedeemPct:BBCore.num(document.getElementById('seCoinMax').value),minRedeem:BBCore.num(document.getElementById('seCoinMin').value)}}); log('Settings updated',''); save('Saved ✓'); }
 function users(){
   const t=T();
   main.innerHTML=`<h2 class="page">${t.users}</h2><div class="card">${S().users.map(u=>`<div class="list-item"><span><strong>${esc(u.name)}</strong> ${esc(u.mobile||u.googleEmail||'')}</span><span class="badge">${u.role==='owner'?t.owner:t.staff}</span></div>`).join('')}
@@ -851,8 +852,10 @@ function adminPanel(){
   <p class="small"><strong>Donate page:</strong> ${esc(donatePageUrl())}</p>
   <p class="small"><strong>Buy Me a Coffee:</strong> ${s.settings.donateUrl?esc(s.settings.donateUrl):'Not set yet — add it in Settings'}</p>
   <p class="small"><strong>UPI:</strong> ${donateUpiId()?esc(donateUpiId()):'Not set yet — add UPI ID in Settings'}</p>
+  <p class="small"><strong>Crypto:</strong> ${s.settings.cryptoWallet?esc((s.settings.cryptoNetwork||'Crypto')+' · '+s.settings.cryptoWallet):'Not set yet — add wallet address in Settings'}</p>
   <div class="row"><button class="btn gold" onclick="window.open('${esc(donatePageUrl())}','_blank')">Open Donate Page</button><button class="btn light" onclick="BBApp.copyDonateLink()">Copy Donate Link</button></div>
-  <div class="row" style="margin-top:10px"><button class="btn light" onclick="BBApp.openUpiDonate(50)">Donate ₹50 via UPI</button><button class="btn light" onclick="BBApp.go('settings')">Set Donate Link</button></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn light" onclick="BBApp.openUpiDonate(50)">Donate ₹50 via UPI</button><button class="btn light" onclick="BBApp.copyCryptoWallet()">Copy Crypto Wallet</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn light" onclick="BBApp.go('settings')">Set Donate / Crypto</button></div></div>
   <div class="card"><h3>Staff Safety</h3><p class="small muted">Staff can bill and receive payments, but staff cannot see profit, delete bills, change prices, or open this Admin Panel.</p></div>`;
 }
 function donatePageUrl(){ return (S().settings.donateUrl||'').trim() || 'https://bagbul696.github.io/Dokanly/#donate'; }
@@ -867,6 +870,12 @@ function openUpiDonate(amount){
   if(!upi){ toast('Add your UPI ID in Settings first'); go('settings'); return; }
   const url=`upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(S().settings.shopName)}&am=${Number(amount||50).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Donate to Dokanly')}`;
   window.location.href=url;
+}
+function copyCryptoWallet(){
+  const w=(S().settings.cryptoWallet||'').trim();
+  if(!w){ toast('Add crypto wallet address in Settings first'); go('settings'); return; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(w).then(()=>toast('Crypto wallet copied ✓')).catch(()=>toast(w)); }
+  else toast(w);
 }
 function more(){
   const t=T();
@@ -988,5 +997,5 @@ document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=tr
 BBStore.initFirebase(()=>{ checkGoogleRedirect(); const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
 render();
 
-window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,copyDonateLink,openUpiDonate,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
+window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,copyDonateLink,openUpiDonate,copyCryptoWallet,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
