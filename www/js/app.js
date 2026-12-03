@@ -26,7 +26,7 @@ function modal(html){
 function closeModal(){ document.getElementById('modalRoot').innerHTML=''; const s=document.getElementById('scanBox'); if(s&&window._scanner){ window._scanner.clear().catch(()=>{}); window._scanner=null; } }
 
 /* ---------- NAV ---------- */
-const NAV=[['dashboard','🏠','dashboard'],['products','👕','products'],['sale','+','sale'],['baki','📒','baki'],['bills','🗂️','bills'],['more','☰','more']];
+const NAV=[['dashboard','🏠','dashboard'],['products','📦','products'],['sale','+','sale'],['baki','📒','baki'],['bills','🗂️','bills'],['more','☰','more']];
 function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=> r==='sale'
   ? `<button class="sale-nav ${route==='billing'?'active':''}" onclick="BBApp.go('billing')"><span class="sale-plus">+</span>${T().sale}</button>`
   : `<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
@@ -98,7 +98,7 @@ function dashboard(){
     <div class="stat"><div class="v">${low.length}</div><div class="l">${t.lowStock}</div></div>
     <div class="stat"><div class="v">${fmt(BBCore.stockValue(s.products))}</div><div class="l">${t.stockValue}</div></div>
   </div>
-  <div class="card"><div class="row"><button class="btn gold" onclick="BBApp.go('billing')">🧾 ${t.billing}</button><button class="btn light" onclick="BBApp.go('products')">👕 ${t.products}</button><button class="btn light" onclick="BBApp.go('baki')">📒 ${t.baki}</button></div></div>
+  <div class="card"><div class="row"><button class="btn gold" onclick="BBApp.go('billing')">🧾 ${t.billing}</button><button class="btn light" onclick="BBApp.go('products')">📦 ${t.products}</button><button class="btn light" onclick="BBApp.go('baki')">📒 ${t.baki}</button></div></div>
   ${low.length?`<div class="card"><h3>⚠️ ${t.lowStockAlert}</h3>${low.slice(0,10).map(p=>`<div class="list-item"><span>${esc(p.name)} ${esc(p.size||'')} ${esc(p.colour||'')}</span><span class="badge bad">${p.stock} ${esc(p.unit)}</span></div>`).join('')}</div>`:''}
   <div class="card"><h3>${t.bills} — ${t.today}</h3>${rep.bills.length?rep.bills.slice().reverse().slice(0,8).map(b=>`<div class="list-item"><span>#${b.billNo} · ${esc(b.customerName||'-')}</span><strong>${fmt(b.grandTotal)}</strong></div>`).join(''):'<p class="muted">—</p>'}</div>`;
 }
