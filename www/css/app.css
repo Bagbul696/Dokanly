@@ -96,3 +96,36 @@ h1,h2{color:#7c2d12}
   #bottomnav button.sale-nav{color:#047857}
   .sale-plus{width:34px;height:34px;margin:0;font-size:22px;border:0;box-shadow:none}
 }
+
+/* Home redesign (reference layout) */
+.sale-card{background:linear-gradient(150deg,#1d6ff2,#1557c7);border-radius:20px;padding:20px 18px 0;color:#fff;margin:0 0 14px;box-shadow:0 8px 20px rgba(21,87,199,.35);overflow:hidden}
+.sale-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.sale-label{font-size:16px;opacity:.92}
+.sale-amount{font-size:40px;font-weight:900;line-height:1.1}
+.profit-badge{background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;font-weight:800;border-radius:12px;padding:9px 14px;font-size:16px;white-space:nowrap}
+.sale-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.sale-tile{background:rgba(255,255,255,.16);border:0;border-radius:14px;color:#fff;text-align:left;padding:13px 15px;cursor:pointer}
+.sale-tile span{display:block;font-size:14px;opacity:.92}.sale-tile strong{font-size:23px}
+.sale-month{display:block;width:calc(100% + 36px);margin:0 -18px;background:rgba(0,0,0,.18);border:0;color:#fff;text-align:left;padding:14px 18px;font-size:15px;cursor:pointer}
+.sale-month span{float:right;font-size:20px}
+.action-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:0 0 14px}
+.action-tile{border:0;border-radius:18px;padding:18px 8px 16px;font-size:17px;font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px;color:#1e3a8a}
+.action-tile.blue{background:linear-gradient(150deg,#1d6ff2,#1557c7);color:#fff}
+.action-tile.light-blue{background:#eaf2fe}
+.action-tile.cream{background:#fff4e0;color:#7c2d12}
+.action-ic{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.85);font-size:27px}
+.action-tile.blue .action-ic{background:rgba(255,255,255,.22)}
+.get-payment{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;background:#eef2f7;border:0;border-radius:16px;padding:15px;font-size:19px;font-weight:800;color:#1f2937;cursor:pointer;margin:0 0 14px}
+.rupee-ic{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#fff;color:#2563eb;font-size:24px;font-weight:900}
+.glance-head{display:flex;justify-content:space-between;align-items:center}
+.link-btn{background:none;border:0;color:#2563eb;font-weight:700;cursor:pointer;font-size:15px}
+.glance-grid{display:grid;grid-template-columns:repeat(4,1fr);background:#f4f8ff;border-radius:14px;padding:14px 6px;margin:10px 0}
+.glance-grid div{text-align:center;border-right:1px solid #dbe7fb}
+.glance-grid div:last-child{border-right:0}
+.glance-grid span{display:block;color:#5b6b82;font-size:14px}.glance-grid strong{font-size:21px}
+.low-card{border-top:5px solid #f97316}
+.options-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.options-grid button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 4px 11px;font-size:13px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--ink)}
+.options-grid button span{font-size:24px}
+.options-grid button:nth-child(4n+1){background:#ecfdf5}.options-grid button:nth-child(4n+2){background:#eff6ff}
+.options-grid button:nth-child(4n+3){background:#fff7ed}.options-grid button:nth-child(4n+4){background:#faf5ff}
