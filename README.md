@@ -23,6 +23,12 @@ Professional shop management for a small shop in West Bengal: **Android APK + we
 - **Extensions**: turn built-in features on/off; add your own offers, custom product fields, menu links and webhooks — no code needed
 - **You can maintain it yourself**: in-app Bangla Help, editable theme/colours/texts, update checker, GitHub Actions auto-builds the APK
 
+## Support Dokanly
+
+Dokanly is free. If it helps your shop, you can support future updates here: https://bagbul696.github.io/Dokanly/#donate
+
+The owner can add a Buy Me a Coffee link and UPI ID inside Dokanly Admin Panel → Settings.
+
 ## Quick start
 1. Install `dokanly.apk` (or open `www/index.html`), create the Owner account.
 2. Products → Import from Excel (try `tests/sample-products.xlsx` first).
