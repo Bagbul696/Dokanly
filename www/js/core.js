@@ -173,5 +173,31 @@
     if(ext && ext.type==='autoDiscount' && (!(ext.pct>0) || ext.pct>100)) errors.push('Auto discount needs a percent between 1 and 100');
     return errors;
   }
-  return { TEMPLATE_COLUMNS, FIELD_MAP, norm, num, uid, genBarcode, autoMatchColumns, mapRows, validateRows, applyImport, parseCSV, computeBill, addMonths, reportSummary, stockValue, lowStock, coinsEarned, coinRedeemValue, extensionDiscount, collectCustomFields, validateExtension };
+  function cleanPhone(p){ const d=String(p||'').replace(/\D/g,''); return d.length>10? d.slice(-10): d; }
+  function parseContacts(text){
+    const out=[]; const seen=new Set();
+    const push=(name,phone)=>{ name=String(name||'').trim(); phone=cleanPhone(phone); if(!name&&!phone) return; const key=(phone||norm(name)); if(seen.has(key)) return; seen.add(key); out.push({name:name||phone, phone}); };
+    const raw=String(text||'');
+    if(/BEGIN:VCARD/i.test(raw)){
+      raw.split(/BEGIN:VCARD/i).slice(1).forEach(card=>{
+        const fn=(card.match(/^FN[^:]*:(.+)$/im)||[])[1]||'';
+        const n=(card.match(/^N[^:]*:(.+)$/im)||[])[1]||'';
+        const tel=(card.match(/^TEL[^:]*:(.+)$/im)||[])[1]||'';
+        const name=fn.trim() || n.split(';').filter(Boolean).reverse().join(' ').trim();
+        push(name, tel);
+      });
+      return out;
+    }
+    const parsed=parseCSV(raw);
+    const headers=parsed.headers||[];
+    const head=headers.map(h=>norm(h));
+    const hasHead=head.some(h=>/name|phone|mobile|contact|tel/.test(h));
+    let nk=headers[head.findIndex(h=>/name/.test(h))], pk=headers[head.findIndex(h=>/phone|mobile|tel|contact/.test(h))];
+    if(!nk) nk=headers[0]; if(!pk) pk=headers[1];
+    (parsed.rows||[]).forEach(r=>{ push(r[nk], r[pk]); });
+    if(!hasHead && headers.length>=2) push(headers[0], headers[1]);
+    return out;
+  }
+
+  return { TEMPLATE_COLUMNS, FIELD_MAP, norm, num, uid, genBarcode, autoMatchColumns, mapRows, validateRows, applyImport, parseCSV, computeBill, addMonths, reportSummary, stockValue, lowStock, coinsEarned, coinRedeemValue, extensionDiscount, collectCustomFields, validateExtension, parseContacts, cleanPhone };
 });
