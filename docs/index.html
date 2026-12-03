@@ -78,11 +78,25 @@
     <h2 id="donate">Support Dokanly</h2>
     <section class="card">
       <p>Dokanly is free for shopkeepers. If Dokanly helps your shop, you can support future updates with a small donation.</p>
-      <div class="buttons" style="justify-content:flex-start;margin-top:14px">
-        <a class="btn" href="https://github.com/Bagbul696/Dokanly">Donate on GitHub</a>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:16px">
+        <img src="donate-upi-qr.svg" alt="Dokanly UPI donation QR code" style="width:190px;height:190px;background:white;border:1px solid #e5e9f2;border-radius:14px;padding:10px">
+        <div style="flex:1;min-width:240px">
+          <h3>Donate via UPI</h3>
+          <p><strong>UPI ID:</strong> 9734984453@upi</p>
+          <div class="buttons" style="justify-content:flex-start;margin-top:12px">
+            <a class="btn" href="upi://pay?pa=9734984453@upi&pn=BAGBUL%20BASTRALAY&am=50.00&cu=INR&tn=Donate%20to%20Dokanly">Donate ₹50</a>
+            <a class="btn secondary" href="upi://pay?pa=9734984453@upi&pn=BAGBUL%20BASTRALAY&am=100.00&cu=INR&tn=Donate%20to%20Dokanly">Donate ₹100</a>
+            <a class="btn secondary" href="upi://pay?pa=9734984453@upi&pn=BAGBUL%20BASTRALAY&cu=INR&tn=Donate%20to%20Dokanly">Any Amount</a>
+          </div>
+          <p style="margin-top:12px"><button class="btn secondary" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('9734984453@upi');this.textContent='UPI ID Copied'">Copy UPI ID</button></p>
+        </div>
+      </div>
+      <div class="buttons" style="justify-content:flex-start;margin-top:18px">
+        <a class="btn secondary" href="https://github.com/Bagbul696/Dokanly">Donate on GitHub</a>
         <a class="btn secondary" href="https://www.buymeacoffee.com/">Buy Me a Coffee</a>
       </div>
-      <p style="margin-top:14px">Owner note: add your Buy Me a Coffee link and UPI ID in Dokanly Admin Panel → Settings. The GitHub Sponsor button points to this donate section.</p>
+      <h3 style="margin-top:22px">Crypto donation</h3>
+      <p>Crypto donation option is ready in Dokanly Admin Panel. The public wallet address will be shown here after the owner adds it. Never send crypto without checking the network and address carefully.</p>
     </section>
 
     <h2>For shopkeepers in West Bengal</h2>
