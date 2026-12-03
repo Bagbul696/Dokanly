@@ -26,7 +26,7 @@ function modal(html){
 function closeModal(){ document.getElementById('modalRoot').innerHTML=''; const s=document.getElementById('scanBox'); if(s&&window._scanner){ window._scanner.clear().catch(()=>{}); window._scanner=null; } }
 
 /* ---------- NAV ---------- */
-const NAV=[['dashboard','🏠','dashboard'],['products','📦','products'],['sale','+','sale'],['baki','📒','baki'],['bills','🗂️','bills'],['more','☰','more']];
+const NAV=[['dashboard','🏠','dashboard'],['products','📦','products'],['sale','+','sale'],['baki','📒','baki'],['bills','🕐','bills'],['more','☰','more']];
 function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=> r==='sale'
   ? `<button class="sale-nav ${route==='billing'?'active':''}" onclick="BBApp.go('billing')"><span class="sale-plus">+</span>${T().sale}</button>`
   : `<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
@@ -86,21 +86,49 @@ function pinKey(k){
 function dashboard(){
   const t=T(), s=S(), today=todayStr();
   const rep=BBCore.reportSummary(s.bills,today,today);
+  const month=BBCore.reportSummary(s.bills,today.slice(0,8)+'01',today);
   const low=BBCore.lowStock(s.products);
   const totalDue=s.customers.reduce((a,c)=>a+(c.due||0),0);
-  const expensesToday=s.expenses.filter(e=>e.date===today).reduce((a,e)=>a+e.amount,0);
-  main.innerHTML=`<h2 class="page">${t.dashboard} — ${esc(s.settings.shopName)}</h2>
-  <div class="grid grid2">
-    <div class="stat"><div class="v">${fmt(rep.sales)}</div><div class="l">${t.todaySales} (${rep.billCount})</div></div>
-    ${ownerOnly()?`<div class="stat"><div class="v">${fmt(rep.profit)}</div><div class="l">${t.todayProfit}</div></div>`:''}
-    <div class="stat"><div class="v">${fmt(rep.cash-expensesToday)}</div><div class="l">${t.cashInHand}</div></div>
-    <div class="stat"><div class="v">${fmt(totalDue)}</div><div class="l">${t.totalDue}</div></div>
-    <div class="stat"><div class="v">${low.length}</div><div class="l">${t.lowStock}</div></div>
-    <div class="stat"><div class="v">${fmt(BBCore.stockValue(s.products))}</div><div class="l">${t.stockValue}</div></div>
+  main.innerHTML=`
+  <div class="sale-card">
+    <div class="sale-top"><div><div class="sale-label">${t.todaysSale}</div><div class="sale-amount">${fmt(rep.sales)}</div></div>${ownerOnly()?`<span class="profit-badge">${t.profit} ${fmt(month.profit===rep.profit?rep.profit:rep.profit)}</span>`:''}</div>
+    <div class="sale-tiles">
+      <button class="sale-tile" onclick="BBApp.go('baki')"><span>${t.toCollect}</span><strong>${fmt(totalDue)}</strong></button>
+      <button class="sale-tile" onclick="BBApp.go('products')"><span>${t.lowStock}</span><strong>${low.length} ${t.items}</strong></button>
+    </div>
+    <button class="sale-month" onclick="BBApp.go('reports')">${t.thisMonth}: ${t.todaysSale.toLowerCase().includes('sale')?'sale':'বিক্রি'} <strong>${fmt(month.sales)}</strong> • ${t.profit.toLowerCase()} <strong>${fmt(month.profit)}</strong> <span>›</span></button>
   </div>
-  <div class="card"><div class="row"><button class="btn gold" onclick="BBApp.go('billing')">🧾 ${t.billing}</button><button class="btn light" onclick="BBApp.go('products')">📦 ${t.products}</button><button class="btn light" onclick="BBApp.go('baki')">📒 ${t.baki}</button></div></div>
-  ${low.length?`<div class="card"><h3>⚠️ ${t.lowStockAlert}</h3>${low.slice(0,10).map(p=>`<div class="list-item"><span>${esc(p.name)} ${esc(p.size||'')} ${esc(p.colour||'')}</span><span class="badge bad">${p.stock} ${esc(p.unit)}</span></div>`).join('')}</div>`:''}
-  <div class="card"><h3>${t.bills} — ${t.today}</h3>${rep.bills.length?rep.bills.slice().reverse().slice(0,8).map(b=>`<div class="list-item"><span>#${b.billNo} · ${esc(b.customerName||'-')}</span><strong>${fmt(b.grandTotal)}</strong></div>`).join(''):'<p class="muted">—</p>'}</div>`;
+  <div class="action-grid">
+    <button class="action-tile blue" onclick="BBApp.go('billing')"><span class="action-ic">🧾</span>${t.newBill}</button>
+    <button class="action-tile light-blue" onclick="BBApp.go('purchases')"><span class="action-ic">🚚</span>${t.purchase}</button>
+    <button class="action-tile cream" onclick="BBApp.go('products');setTimeout(()=>BBApp.productForm(),50)"><span class="action-ic">+</span>${t.addItem}</button>
+  </div>
+  <button class="get-payment" onclick="BBApp.go('baki')"><span class="rupee-ic">₹</span>${t.getPayment}</button>
+  <div class="card glance">
+    <div class="glance-head"><h3>${t.todayGlance}</h3><button class="link-btn" onclick="BBApp.go('bills')">${t.history} ›</button></div>
+    <div class="glance-grid">
+      <div><span>${t.billsCount}</span><strong>${rep.billCount}</strong></div>
+      <div><span>${t.cash}</span><strong>${fmt(rep.cash)}</strong></div>
+      <div><span>${t.upi}</span><strong>${fmt(rep.upi)}</strong></div>
+      <div><span>${t.due}</span><strong>${fmt(rep.due)}</strong></div>
+    </div>
+    ${rep.bills.length?rep.bills.slice().reverse().slice(0,5).map(b=>`<div class="list-item"><span>#${b.billNo} · ${esc(b.customerName||'-')}</span><strong>${fmt(b.grandTotal)}</strong></div>`).join(''):`<p class="muted">${t.noBillsToday}</p>`}
+  </div>
+  <div class="card"><h3>${t.allOptions}</h3><div class="options-grid">
+    <button onclick="BBApp.go('baki')"><span>📒</span>${t.baki}</button>
+    <button onclick="BBApp.go('reports')"><span>📊</span>${t.reports}</button>
+    <button onclick="BBApp.go('purchases')"><span>🚚</span>${t.purchases}</button>
+    <button onclick="BBApp.go('expenses')"><span>💸</span>${t.expenses}</button>
+    <button onclick="BBApp.go('store')"><span>🌐</span>${t.onlineStore||'Online Store'}</button>
+    <button onclick="BBApp.go('bills')"><span>🕐</span>${t.history}</button>
+    <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
+    <button onclick="BBApp.go('users')"><span>👥</span>${t.users}</button>
+    <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
+    <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
+    <button onclick="BBApp.go('activity')"><span>📋</span>${t.activity}</button>
+    <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
+  </div></div>
+  ${low.length?`<div class="card low-card"><div class="glance-head"><h3>⚠️ ${t.lowStock}</h3><button class="link-btn" onclick="BBApp.go('products')">${t.seeAll} (${low.length}) ›</button></div>${low.slice(0,5).map(p=>`<div class="list-item"><span>${esc(p.name)} ${esc(p.size||'')} ${esc(p.colour||'')}</span><span class="badge bad">${p.stock} ${esc(p.unit)}</span></div>`).join('')}</div>`:''}`;
 }
 
 /* ---------- PRODUCTS ---------- */
