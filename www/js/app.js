@@ -534,7 +534,7 @@ function exportReport(){
 function printReport(){ const pa=document.getElementById('printArea'); pa.innerHTML=`<div class="billA4"><h2>${esc(S().settings.shopName)} — ${T().reports} ${reportRange.from} → ${reportRange.to}</h2>${document.getElementById('repBox').innerHTML}</div>`; setTimeout(()=>window.print(),150); }
 
 /* ---------- ONLINE STORE (Shopify-style website builder) ---------- */
-function storeSettings(){ const s=S().settings; if(!s.store) s.store={enabled:true,title:s.shopName,tagline:'নতুন কালেকশন এসেছে! / New collection is here!',whatsapp:s.phone,deliveryCharge:60,freeAbove:999,cod:true,theme:'classic',announcement:'সারা ভারতে ডেলিভারি · Cash on Delivery available'}; return s.store; }
+function storeSettings(){ const s=S().settings; if(!s.store) s.store={enabled:true,title:s.shopName,tagline:'New collection is here!',whatsapp:s.phone,deliveryCharge:60,freeAbove:999,cod:true,theme:'classic',announcement:'Delivery all over India · Cash on Delivery available'}; return s.store; }
 
 const STORE_THEMES={
  classic:{layout:'grid',name:'Classic Blue',desc:'Professional blue — best for every shop',head:'linear-gradient(135deg,#1557c7,#1d6ff2)',accent:'#f97316',bg:'#f4f8ff',card:'#ffffff',ink:'#1f2937',btn:'#1557c7',radius:'14px',font:'system-ui'},
@@ -635,13 +635,13 @@ body.lay-royal header h1{font-family:Georgia,serif}
 </style></head><body class="lay-${TH.layout}">
 <div class="ann" id="ann"></div>
 <header><h1 id="title"></h1><p id="tag"></p></header>
-<div class="topbar"><input id="q" placeholder="🔍 Search products / পণ্য খুঁজুন" oninput="render(this.value)"></div>
+<div class="topbar"><input id="q" placeholder="🔍 Search products" oninput="render(this.value)"></div>
 <div class="chips" id="chips"></div>
 
 <div class="section on" id="sec-home"><div class="grid" id="grid"></div></div>
 
 <div class="section" id="sec-cart"><h2>🛒 My Cart</h2><div id="cartItems"></div><div id="cartTot"></div>
-<input id="nm" placeholder="Your name / আপনার নাম"><input id="ph" placeholder="Mobile number (10 digit)"><textarea id="ad" placeholder="Full address with PIN / সম্পূর্ণ ঠিকানা"></textarea>
+<input id="nm" placeholder="Your name"><input id="ph" placeholder="Mobile number (10 digit)"><textarea id="ad" placeholder="Full address with PIN"></textarea>
 <button class="gold" onclick="order()">Order on WhatsApp</button><p style="font-size:12px;color:#777" id="codNote"></p></div>
 
 <div class="section" id="sec-orders"><h2>📦 My Orders</h2><div id="ordersList"></div></div>
@@ -872,7 +872,7 @@ function applyTheme(){ const th=S().settings.theme||{}; if(th.primary) document.
 function render(){
   applyTheme();
   document.getElementById('brandShop').textContent=S().settings.shopName;
-  document.getElementById('langBtn').textContent=(S().settings.lang==='bn'?'EN':'বাংলা');
+  document.getElementById('langBtn').textContent=(S().settings.lang==='bn'?'EN':'BN');
   if(!BBStore.session || locked){ renderAuth(); return; }
   document.getElementById('logoutBtn').style.display=''; document.getElementById('lockBtn').style.display=S().settings.pin?'':'none';
   renderNav();
