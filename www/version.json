@@ -1,5 +1,1 @@
-{
-  "version": "1.0.1",
-  "apkUrl": "https://github.com/Bagbul696/Dokanly/releases/download/v1.0.1/app-debug.apk",
-  "notes": "Added Google and Email login options on First Setup and Login screens"
-}
+{"apkUrl":"https://github.com/Bagbul696/Dokanly/releases/download/v1.0.2/app-debug.apk","notes":"Owner Admin Panel, Support/Donate settings, and header status-bar fix","version":"1.0.2"}
