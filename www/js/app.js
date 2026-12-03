@@ -1,11 +1,11 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.0.4';
+const APP_VERSION='1.1.0';
 try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
-let route='dashboard', cart=[], coinRedeem=0, cartCustomer={name:'',phone:''}, discount={type:'amt',value:0}, payMode='cash', splitPay={cash:0,upi:0,card:0,due:0}, editingProduct=null, reportRange={from:'',to:''}, importData=null, locked=false;
+let route='dashboard', cart=[], coinRedeem=0, appliedCoupon=null, cartCustomer={name:'',phone:''}, discount={type:'amt',value:0}, payMode='cash', splitPay={cash:0,upi:0,card:0,due:0}, editingProduct=null, reportRange={from:'',to:''}, importData=null, locked=false;
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmt(n){ return '₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2}); }
@@ -32,86 +32,168 @@ function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=>`<button class="${route=
 function go(r){ route=r; render(); window.scrollTo(0,0); }
 
 /* ---------- AUTH / PIN ---------- */
-function authOptionsHTML(t,setupMode){
-  return `<div class="auth-divider"><span>${t.otherLogin}</span></div>
-  <p><button class="btn light block" onclick="BBApp.googleLogin()">G&nbsp; ${t.googleLogin}</button></p>
-  <label>${t.email}</label><input id="emEmail" type="email" autocomplete="email" placeholder="you@example.com">
-  <label>${t.password}</label><input id="emPass" type="password" autocomplete="current-password">
-  <p><button class="btn block" onclick="BBApp.emailLogin()">${setupMode?t.createEmailAccount:t.emailLogin}</button></p>
-  <p class="small muted">${BBStore.firebaseReady?'Firebase connected — Google & Email login ready.':'Local mode — add Firebase config for Google/Email sign-in & sync (see setup guide).'}</p>`;
+/* ---------- PROFESSIONAL AUTH (v1.1.0) ---------- */
+let authTab='login', pendingGoogle=null;
+function authLogoHTML(){
+  return `<div class="auth-logo"><div class="auth-mark"><svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 4h16v3l-1.5 2L20 11v9H4v-9l1.5-2L4 7V4z" fill="#fff"/><rect x="7" y="13" width="10" height="2" fill="#e8710a"/><rect x="7" y="16.5" width="6" height="2" fill="#1450d8"/></svg></div><div class="auth-name">Dokan<span>ly</span></div></div>`;
 }
+function authShell(inner){
+  return `<div class="auth-page"><div class="auth-card">${authLogoHTML()}${inner}<p class="auth-safe">🔒 Your data stays yours · Works offline · Syncs automatically</p></div></div>`;
+}
+function passField(id,label,ph){
+  return `<label>${label}</label><div class="auth-inp"><span>🔒</span><input id="${id}" type="password" placeholder="${ph||''}" autocomplete="current-password"><button type="button" class="auth-eye" onclick="BBApp.togglePass('${id}',this)">Show</button></div>`;
+}
+function togglePass(id,btn){ const el=document.getElementById(id); if(!el) return; el.type=el.type==='password'?'text':'password'; btn.textContent=el.type==='password'?'Show':'Hide'; }
+function passStrength(v){
+  let n=0; if(v.length>=6)n++; if(v.length>=10)n++; if(/[0-9]/.test(v)&&/[a-zA-Z]/.test(v))n++; if(/[^a-zA-Z0-9]/.test(v))n++;
+  const el=document.getElementById('passBars'); if(el) el.innerHTML=[0,1,2,3].map(i=>`<i class="${i<n?'on':''}"></i>`).join('');
+}
+function setAuthTab(tab){ authTab=tab; renderAuth(); }
 function renderAuth(){
   nav.innerHTML=''; document.getElementById('logoutBtn').style.display='none'; document.getElementById('lockBtn').style.display='none';
   const t=T(), s=S();
+  if(BBStore.blocked){ main.innerHTML=authShell(`<h2 class="auth-h">Shop paused</h2><p class="auth-sub">This shop's Dokanly access is paused by the app owner. Please contact the owner to activate it again.</p><p><button class="btn light block" onclick="BBApp.logout()">Logout</button></p>`); return; }
   if(locked && s.settings.pin){
     main.innerHTML=`<div class="auth-wrap card"><h2 class="page center">🔒 Dokanly</h2><p class="center">${t.enterPin}</p><div class="pin-dots" id="pinDots">○○○○</div><div class="kbd">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>`<button onclick="BBApp.pinKey('${k}')">${k}</button>`).join('')}</div></div>`;
     window._pin=''; return;
   }
-  if(!s.users.length){
-    main.innerHTML=`<div class="auth-wrap card"><h2 class="page">${t.setupTitle}</h2><p>${t.setupText}</p>
-    <p class="small muted"><strong>${t.mobileLogin}</strong></p>
-    <label>${t.name}</label><input id="suName" placeholder="Bagbul Mondal">
-    <label>${t.mobile}</label><input id="suMobile" inputmode="tel" value="${esc(s.settings.phone)}">
-    <label>${t.password}</label><input id="suPass" type="password">
-    <label>${t.shopName}</label><input id="suShop" value="${esc(s.settings.shopName)}">
-    <p><button class="btn gold block" onclick="BBApp.setup()">${t.createAccount}</button></p>
-    ${authOptionsHTML(t,true)}</div>`;
+  if(pendingGoogle){
+    main.innerHTML=authShell(`<div class="auth-welcome">✅ Google login done — <b>${esc(pendingGoogle.email||'')}</b></div>
+    <div class="auth-steps"><i class="on"></i><i class="on"></i></div><p class="auth-steptxt">Step 2 of 2 — Shop details</p>
+    <h2 class="auth-h">Complete your shop</h2><p class="auth-sub">Just a few details, then start billing.</p>
+    <label>Shop name</label><div class="auth-inp"><span>🏪</span><input id="cgShop" placeholder="e.g. BAGBUL BASTRALAY"></div>
+    <label>Mobile number</label><div class="auth-inp"><span>📱</span><input id="cgMobile" inputmode="tel" placeholder="10-digit mobile"></div>
+    <label>What do you sell?</label><div class="auth-inp"><span>👕</span><select id="cgType"><option>Garments / Clothes</option><option>Kirana / Grocery</option><option>Medical</option><option>Hardware</option><option>Electronics</option><option>Stationery</option><option>Cosmetics</option><option>Other</option></select></div>
+    <label>Shop address (optional)</label><div class="auth-inp"><span>📍</span><input id="cgAddr" placeholder="Village, District, PIN"></div>
+    <p><button class="btn auth-btn block" onclick="BBApp.completeGoogleShop()">Start my shop →</button></p>`);
     return;
   }
-  main.innerHTML=`<div class="auth-wrap card"><h2 class="page">${t.login} — Dokanly</h2>
-  <p class="small muted"><strong>${t.mobileLogin}</strong></p>
-  <label>${t.mobile}</label><input id="liMobile" inputmode="tel">
-  <label>${t.password}</label><input id="liPass" type="password">
-  <p><button class="btn block" onclick="BBApp.login()">${t.login}</button></p>
-  ${authOptionsHTML(t,false)}</div>`;
+  const tabs=`<div class="auth-tabs"><div class="${authTab==='login'?'on':''}" onclick="BBApp.setAuthTab('login')">Login</div><div class="${authTab==='signup'?'on':''}" onclick="BBApp.setAuthTab('signup')">Create Shop</div></div>`;
+  if(authTab==='signup'){
+    main.innerHTML=authShell(`<p class="auth-tag">Create your shop in 2 minutes — free forever</p>${tabs}
+    <label>Shop name</label><div class="auth-inp"><span>🏪</span><input id="suShop" placeholder="e.g. BAGBUL BASTRALAY"></div>
+    <label>Your name</label><div class="auth-inp"><span>👤</span><input id="suName" placeholder="Your full name"></div>
+    <label>Mobile number (login ID)</label><div class="auth-inp"><span>📱</span><input id="suMobile" inputmode="tel" placeholder="10-digit mobile"></div>
+    <label>Email (for password reset, optional)</label><div class="auth-inp"><span>✉️</span><input id="suEmail" type="email" placeholder="you@gmail.com"></div>
+    <label>What do you sell?</label><div class="auth-inp"><span>👕</span><select id="suType"><option>Garments / Clothes</option><option>Kirana / Grocery</option><option>Medical</option><option>Hardware</option><option>Electronics</option><option>Stationery</option><option>Cosmetics</option><option>Other</option></select></div>
+    ${passField('suPass','Create password','6+ characters')}
+    <div class="auth-bars" id="passBars"><i></i><i></i><i></i><i></i></div>
+    <p><button class="btn auth-btn orange block" onclick="BBApp.setup()">Create my shop — free</button></p>
+    <div class="auth-or"><span>OR CONTINUE WITH</span></div>
+    <button class="auth-google" onclick="BBApp.googleLogin()"><b>G</b> Continue with Google</button>
+    <p class="auth-foot">Already have a shop? <a href="#" onclick="BBApp.setAuthTab('login');return false">Login</a></p>`);
+    const sp=document.getElementById('suPass'); if(sp) sp.addEventListener('input',()=>passStrength(sp.value));
+    return;
+  }
+  main.innerHTML=authShell(`<p class="auth-tag">Billing, stock &amp; baki khata — free forever</p>${tabs}
+  <label>Mobile number</label><div class="auth-inp"><span>📱</span><input id="liMobile" inputmode="tel" placeholder="10-digit mobile"></div>
+  ${passField('liPass','Password','Your password')}
+  <div class="auth-row"><label class="auth-chk"><input type="checkbox" id="liRemember" checked> Remember me</label><a href="#" onclick="BBApp.forgotPassword();return false">Forgot password?</a></div>
+  <p><button class="btn auth-btn block" onclick="BBApp.login()">Login to my shop</button></p>
+  <div class="auth-or"><span>OR CONTINUE WITH</span></div>
+  <button class="auth-google" onclick="BBApp.googleLogin()"><b>G</b> Sign in with Google</button>
+  <p class="auth-foot">New here? <a href="#" onclick="BBApp.setAuthTab('signup');return false">Create your shop — free</a></p>`);
+}
+function forgotPassword(){
+  modal(`<h3>Forgot password?</h3>
+  <p class="small">3 ways to get back in:</p>
+  <p><button class="btn light block" onclick="BBApp.closeModal();BBApp.googleLogin()">G&nbsp; Login with Google</button></p>
+  <label>Your email (if added to your account)</label><input id="fpEmail" type="email" placeholder="you@gmail.com">
+  <p><button class="btn block" onclick="BBApp.sendResetLink()">Send reset link to email</button></p>
+  <p class="small muted">Staff? Ask your shop owner to reset your password from Admin → User Management.</p>`);
+}
+async function sendResetLink(){
+  const email=(document.getElementById('fpEmail').value||'').trim();
+  if(!email){ toast('Enter your email'); return; }
+  try{ await BBStore.sendReset(email); closeModal(); toast('Reset link sent to '+email+' ✓'); }
+  catch(e){ toast(e.message||'Could not send reset link'); }
+}
+async function createShopAccount({name,mobile,shop,type,email,pass,fbUser,provider}){
+  const shopId = BBStore.currentShopId() && S().users.length ? BBStore.currentShopId() : BBCore.shopSlug(shop||name, mobile||'0000');
+  BBStore.switchShop(shopId);
+  const st=S();
+  st.settings.shopName=shop||st.settings.shopName; st.settings.phone=BBCore.cleanPhone(mobile||st.settings.phone);
+  st.settings.businessType=type||''; st.settings.ownerEmail=(email||(fbUser&&fbUser.email)||'').toLowerCase();
+  if(st.settings.ownerEmail==='bagbulshops@gmail.com') st.settings.appOwner=true;
+  let u=st.users.find(x=>x.role==='owner');
+  if(!u){ u={id:BBCore.uid('u'),name:name||(fbUser&&fbUser.displayName)||'Owner',mobile:BBCore.cleanPhone(mobile||''),email:st.settings.ownerEmail,passHash:pass?await BBStore.sha256(pass):'',role:'owner'}; st.users.push(u); }
+  else { if(name) u.name=name; if(mobile) u.mobile=BBCore.cleanPhone(mobile); if(pass) u.passHash=await BBStore.sha256(pass); }
+  if(provider==='google' && fbUser) u.googleEmail=(fbUser.email||'').toLowerCase();
+  BBStore.setSession({id:u.id,name:u.name,role:u.role}, true);
+  log('Setup','Shop account created ('+(provider||'mobile')+')');
+  BBStore.save(); BBStore.registerMeta(); render();
 }
 async function setup(){
-  const name=document.getElementById('suName').value.trim(), mobile=document.getElementById('suMobile').value.trim(), pass=document.getElementById('suPass').value, shop=document.getElementById('suShop').value.trim();
-  if(!name||!mobile||!pass){ toast('Name, mobile and password are required'); return; }
-  const u={id:BBCore.uid('u'),name,mobile,passHash:await BBStore.sha256(pass),role:'owner'};
-  S().users.push(u); S().settings.shopName=shop||S().settings.shopName; S().settings.phone=mobile;
-  BBStore.setSession({id:u.id,name:u.name,role:u.role}); log('Setup','Owner account created'); save(); render();
+  const name=document.getElementById('suName').value.trim(), mobile=BBCore.cleanPhone(document.getElementById('suMobile').value), pass=document.getElementById('suPass').value, shop=document.getElementById('suShop').value.trim(), type=document.getElementById('suType').value, email=(document.getElementById('suEmail').value||'').trim().toLowerCase();
+  if(!name||mobile.length!==10||!pass||pass.length<6){ toast('Name, 10-digit mobile and 6+ character password are required'); return; }
+  if(!shop){ toast('Shop name is required'); return; }
+  try{
+    let fbUser=null;
+    if(BBStore.firebaseReady){ fbUser=await BBStore.mobileSignUp(mobile,pass); if(email){ try{ await fbUser.updateEmail(email); }catch(e){} } }
+    await createShopAccount({name,mobile,shop,type,email,pass,fbUser,provider:'mobile'});
+    toast('Welcome to Dokanly ✓');
+  }catch(e){
+    if(e && e.code==='auth/email-already-in-use'){ toast('This mobile is already registered. Please login.'); setAuthTab('login'); }
+    else toast(e.message||'Could not create account');
+  }
 }
 async function login(){
-  const mobile=document.getElementById('liMobile').value.trim(), pass=document.getElementById('liPass').value;
+  const mobile=BBCore.cleanPhone(document.getElementById('liMobile').value), pass=document.getElementById('liPass').value;
+  const remember=document.getElementById('liRemember')?document.getElementById('liRemember').checked:true;
+  if(mobile.length!==10||!pass){ toast('Enter mobile number and password'); return; }
+  /* 1) local user (works offline, incl. staff) */
   const h=await BBStore.sha256(pass);
-  const u=S().users.find(x=>x.mobile===mobile&&x.passHash===h);
-  if(!u){ toast('Wrong mobile or password'); return; }
-  BBStore.setSession({id:u.id,name:u.name,role:u.role}); log('Login',u.name); BBStore.save(); render();
-}
-function completeExternalLogin(fbUser,provider){
-  const email=(fbUser&&fbUser.email)||'';
-  if(!email){ toast('Login email not found'); return; }
-  let u=S().users.find(x=>x.googleEmail===email || x.email===email);
-  if(!u){
-    if(S().users.length && provider==='email'){ toast('This email is not added yet. Ask the owner to add you in Users.'); return; }
-    u={id:BBCore.uid('u'),name:fbUser.displayName||email,mobile:'',email,passHash:'',role:S().users.length?'staff':'owner'};
-    if(provider==='google') u.googleEmail=email;
-    S().users.push(u);
-  }else{
-    if(provider==='google') u.googleEmail=email; else u.email=email;
-    if(!u.name) u.name=fbUser.displayName||email;
+  let u=S().users.find(x=>BBCore.cleanPhone(x.mobile)===mobile && x.passHash===h);
+  if(u){ BBStore.setSession({id:u.id,name:u.name,role:u.role}, remember); log('Login',u.name); BBStore.save(); render(); return; }
+  /* 2) Firebase owner login (other device) */
+  if(BBStore.firebaseReady){
+    try{
+      const fbUser=await BBStore.mobileSignIn(mobile,pass);
+      const meta=await BBStore.findShopForUser({email:BBStore.mobileEmail(mobile)});
+      let shopId = meta? meta.shopId : null;
+      if(!shopId){ /* try registry by phone */
+        const all=await BBStore.listShopsMeta().catch(()=>[]); const m=all.find(x=>BBCore.cleanPhone(x.phone)===mobile); if(m) shopId=m.shopId;
+      }
+      if(shopId){ BBStore.switchShop(shopId); }
+      /* wait briefly for state pull */
+      await new Promise(r=>setTimeout(r,1200));
+      u=S().users.find(x=>BBCore.cleanPhone(x.mobile)===mobile);
+      if(u){ u.passHash=h; BBStore.setSession({id:u.id,name:u.name,role:u.role}, remember); log('Login',u.name); BBStore.save(); render(); return; }
+      toast('Shop data is syncing — try login again in a few seconds');
+    }catch(e){ toast('Wrong mobile number or password'); }
+    return;
   }
-  const shopEl=document.getElementById('suShop'), mobEl=document.getElementById('suMobile');
-  if(shopEl && shopEl.value.trim()) S().settings.shopName=shopEl.value.trim();
-  if(mobEl && mobEl.value.trim()){ S().settings.phone=mobEl.value.trim(); if(!u.mobile) u.mobile=mobEl.value.trim(); }
-  BBStore.setSession({id:u.id,name:u.name,role:u.role}); log(provider==='google'?'Google login':'Email login',u.name); BBStore.save(); render();
+  toast('Wrong mobile number or password');
+}
+async function completeExternalLogin(fbUser,provider){
+  const email=((fbUser&&fbUser.email)||'').toLowerCase();
+  if(!email){ toast('Login email not found'); return; }
+  const meta=await BBStore.findShopForUser(fbUser);
+  if(meta && meta.shopId){
+    BBStore.switchShop(meta.shopId);
+    await new Promise(r=>setTimeout(r,1200));
+    let u=S().users.find(x=>(x.googleEmail||'').toLowerCase()===email || (x.email||'').toLowerCase()===email) || S().users.find(x=>x.role==='owner');
+    if(u){ if(provider==='google') u.googleEmail=email; BBStore.setSession({id:u.id,name:u.name,role:u.role}, true); log('Google login',u.name); BBStore.save(); render(); return; }
+  }
+  let u=S().users.find(x=>(x.googleEmail||'').toLowerCase()===email || (x.email||'').toLowerCase()===email);
+  if(u){ BBStore.setSession({id:u.id,name:u.name,role:u.role}, true); log('Google login',u.name); BBStore.save(); render(); return; }
+  pendingGoogle=fbUser; renderAuth();
+}
+async function completeGoogleShop(){
+  const shop=document.getElementById('cgShop').value.trim(), mobile=BBCore.cleanPhone(document.getElementById('cgMobile').value), type=document.getElementById('cgType').value, addr=document.getElementById('cgAddr').value.trim();
+  if(!shop||mobile.length!==10){ toast('Shop name and 10-digit mobile are required'); return; }
+  const fbUser=pendingGoogle; pendingGoogle=null;
+  await createShopAccount({name:(fbUser&&fbUser.displayName)||'',mobile,shop,type,email:(fbUser&&fbUser.email)||'',fbUser,provider:'google'});
+  if(addr){ S().settings.address=addr; BBStore.save(); }
+  toast('Welcome to Dokanly ✓');
 }
 async function googleLogin(){
-  try{ let gu=await BBStore.googleRedirectResult(); if(!gu) gu=await BBStore.googleSignIn(); completeExternalLogin(gu,'google'); }
+  try{ let gu=await BBStore.googleRedirectResult(); if(!gu) gu=await BBStore.googleSignIn(); await completeExternalLogin(gu,'google'); }
   catch(e){ toast(e.message||'Google sign-in failed'); }
-}
-async function emailLogin(){
-  try{
-    const email=(document.getElementById('emEmail').value||'').trim(), pass=document.getElementById('emPass').value||'';
-    if(!email||!pass){ toast('Email and password are required'); return; }
-    const eu=await BBStore.emailSignIn(email,pass,!S().users.length);
-    completeExternalLogin(eu,'email');
-  }catch(e){ toast(e.message||'Email sign-in failed'); }
 }
 async function checkGoogleRedirect(){
   if(BBStore.session) return;
-  try{ const gu=await BBStore.googleRedirectResult(); if(gu) completeExternalLogin(gu,'google'); }catch(e){}
+  try{ const gu=await BBStore.googleRedirectResult(); if(gu) await completeExternalLogin(gu,'google'); }catch(e){}
 }
 function pinKey(k){
   if(k==='⌫') window._pin=(window._pin||'').slice(0,-1); else if(k!=='') window._pin=(window._pin||'')+k;
@@ -126,7 +208,7 @@ function dashboard(){
   const month=BBCore.reportSummary(s.bills,today.slice(0,8)+'01',today);
   const low=BBCore.lowStock(s.products);
   const totalDue=s.customers.reduce((a,c)=>a+(c.due||0),0);
-  main.innerHTML=`
+  main.innerHTML=`${setupChecklistHTML()}${window._notice?`<div class="card notice-card">📢 ${esc(window._notice)}</div>`:''}
   <div class="action-grid2">
     <button class="action-tile2 blue" onclick="BBApp.go('billing')"><span class="action-ic">🧾</span>${t.newBill}</button>
     <button class="action-tile2 orange" onclick="BBApp.go('purchases')"><span class="action-ic">🚚</span>${t.purchase}</button>
@@ -155,7 +237,7 @@ function dashboard(){
     </div>
     ${rep.bills.length?rep.bills.slice().reverse().slice(0,5).map(b=>`<div class="list-item"><span>#${b.billNo} · ${esc(b.customerName||'-')}</span><strong>${fmt(b.grandTotal)}</strong></div>`).join(''):`<p class="muted">${t.noBillsToday}</p>`}
   </div>
-  <div class="row"><button class="btn gold" onclick="BBApp.go('tools')">🧰 ${t.tools}</button><button class="btn light" onclick="BBApp.go('account')">👤 ${t.account}</button></div>
+  <div class="row"><button class="btn light" onclick="BBApp.go('bills')">🕐 ${t.history}</button><button class="btn light" onclick="BBApp.go('reports')">📊 ${t.reports}</button><button class="btn gold" onclick="BBApp.go('tools')">🧰 ${t.tools}</button></div>
   <p></p>
   ${low.length?`<div class="card low-card"><div class="glance-head"><h3>⚠️ ${t.lowStock}</h3><button class="link-btn" onclick="BBApp.go('products')">${t.seeAll} (${low.length}) ›</button></div>${low.slice(0,5).map(p=>`<div class="list-item"><span>${esc(p.name)} ${esc(p.size||'')} ${esc(p.colour||'')}</span><span class="badge bad">${p.stock} ${esc(p.unit)}</span></div>`).join('')}</div>`:''}`;
 }
@@ -193,6 +275,8 @@ function productForm(id){
   <div class="row"><div><label>${t.buyPrice}</label><input id="pfBuy" type="number" ${priceLock} value="${p.buyPrice}"></div><div><label>${t.sellPrice} *</label><input id="pfSell" type="number" ${priceLock} value="${p.sellPrice}"></div><div><label>${t.mrp}</label><input id="pfMrp" type="number" ${priceLock} value="${p.mrp}"></div></div>
   <div class="row"><div><label>${t.stock}</label><input id="pfStock" type="number" value="${p.stock}"></div><div><label>${t.unit}</label><input id="pfUnit" value="${esc(p.unit||'pc')}"></div><div><label>${t.warranty}</label><input id="pfWar" type="number" value="${p.warrantyMonths||0}"></div><div><label>GST %</label><input id="pfGst" type="number" value="${p.gstPct||0}"></div><div><label>🪙 Coin bonus / unit</label><input id="pfCoin" type="number" value="${p.coinBonus||0}"></div></div>
   ${BBCore.collectCustomFields(customExts()).map(f=>`<label>🧩 ${esc(f.label)}</label><input id="cf_${f.key}" value="${esc((p.custom||{})[f.key]||'')}">`).join('')}
+  <label>📷 Product photo</label><input id="pfPhoto" type="file" accept="image/*" capture="environment" onchange="BBApp.photoPicked(this)">
+  <div id="pfPhotoPrev">${p.photo?`<img src="${p.photo}" style="max-width:120px;border-radius:10px;margin-top:6px">`:''}</div>
   <p><button class="btn gold block" onclick="BBApp.saveProduct()">${t.save}</button></p>`);
 }
 function saveProduct(){
@@ -204,7 +288,7 @@ function saveProduct(){
   if(data.category && !S().categories.includes(data.category)) S().categories.push(data.category);
   closeModal(); save('Saved ✓');
 }
-function deleteProduct(id){ if(!ownerOnly())return; if(!confirm('Delete this product?'))return; const p=S().products.find(x=>x.id===id); S().products=S().products.filter(x=>x.id!==id); log('Delete product',p?p.name:id); save('Deleted'); }
+function deleteProduct(id){ if(!ownerOnly())return; if(!confirm('Delete this product? It will go to Recycle Bin.'))return; const p=S().products.find(x=>x.id===id); if(p){ S().recycleBin.unshift({id:BBCore.uid('r'),type:'product',at:new Date().toISOString(),data:p}); } S().products=S().products.filter(x=>x.id!==id); log('Delete product',p?p.name:id); save('Moved to Recycle Bin'); }
 function adjustForm(id){
   const t=T(), p=S().products.find(x=>x.id===id);
   modal(`<h3>${t.adjustStock} — ${esc(p.name)}</h3><p>${t.stock}: <strong>${p.stock} ${esc(p.unit)}</strong></p>
@@ -295,12 +379,13 @@ function billing(){
   const t=T(), s=S();
   main.innerHTML=`<h2 class="page">${t.billing}</h2>
   <div class="card"><div class="row"><input class="big-search" id="posSearch" placeholder="${t.searchProduct}" oninput="BBApp.posResults(this.value)" onkeydown="if(event.key==='Enter')BBApp.posEnter(this.value)">
-  ${extOn('barcode-scanner')?`<button class="btn gold fixed" onclick="BBApp.scanBarcode()">📷 ${t.scan}</button>`:''}${extOn('voice-search')?`<button class="btn light fixed" onclick="BBApp.voiceSearch()">🎤 ${t.voice}</button>`:''}</div>
+  ${extOn('barcode-scanner')?`<button class="btn gold fixed" onclick="BBApp.scanBarcode()">📷 ${t.scan}</button>`:''}${extOn('voice-search')?`<button class="btn light fixed" onclick="BBApp.voiceSearch()">🎤 ${t.voice}</button>`:''}<button class="btn light fixed" onclick="BBApp.voiceBill()">🗣️ Voice Bill</button></div>
   <div id="posList"></div></div>
   <div class="card"><h3>🛒 ${t.billing}</h3><div id="cartBox"></div>
   <div class="row"><div><label>${t.customerName}</label><input id="cName" value="${esc(cartCustomer.name)}" oninput="BBApp.setCustomer('name',this.value)"></div><div><label>${t.customerPhone}</label><input id="cPhone" inputmode="tel" value="${esc(cartCustomer.phone)}" oninput="BBApp.setCustomer('phone',this.value)"></div></div>
   <div class="row"><div><label>${t.discount}</label><div class="row"><select id="dType" onchange="BBApp.setDiscount()"><option value="amt" ${discount.type==='amt'?'selected':''}>₹</option><option value="pct" ${discount.type==='pct'?'selected':''}>%</option></select><input id="dVal" type="number" value="${discount.value||''}" oninput="BBApp.setDiscount()"></div></div>
   <div><label>${t.gst}</label><select id="gstToggle" onchange="BBApp.setGst(this.value)"><option value="on" ${s.settings.gstOn?'selected':''}>ON</option><option value="off" ${!s.settings.gstOn?'selected':''}>OFF</option></select></div></div>
+  <div class="row"><div><label>🎟️ Coupon code</label><input id="couponInp" placeholder="e.g. EID10" value="${appliedCoupon?esc(appliedCoupon.code):''}"></div><div class="fixed" style="align-self:end"><button class="btn light small" onclick="BBApp.applyCouponCode()">Apply</button></div></div>
   <div id="coinBox"></div><label>Payment</label><div class="row" id="payChips">${['cash','upi','card','split','due'].map(m=>`<button class="chip fixed ${payMode===m?'on':''}" onclick="BBApp.setPayMode('${m}')">${m==='split'?t.splitPayment:t[m]||m}</button>`).join('')}</div>
   <div id="splitBox"></div><div id="billTotals"></div>
   <div class="row"><button class="btn gold" id="saveBillBtn" onclick="BBApp.saveBill()">${t.saveBill}</button><button class="btn light" onclick="BBApp.holdBill()">${t.holdBill}</button></div>
@@ -344,7 +429,9 @@ function billCalc(){ let base=BBCore.computeBill(cart,{gstOn:S().settings.gstOn,
   const useCoins=Math.min(coinRedeem||0, cust?(cust.coins||0):0);
   const rv=BBCore.coinRedeemValue(useCoins,coinCfg,base.grandTotal);
   const c=BBCore.computeBill(cart,{gstOn:S().settings.gstOn,discountType:discount.type,discountValue:discount.value,coinRedeemValue:rv});
-  c.coinsRedeemed = rv>0? Math.ceil(rv/(coinCfg.valuePerCoin||1)) : 0; c.coinRedeemValue=rv; return c; }
+  c.coinsRedeemed = rv>0? Math.ceil(rv/(coinCfg.valuePerCoin||1)) : 0; c.coinRedeemValue=rv;
+  if(appliedCoupon){ const cp=BBCore.applyCoupon(appliedCoupon, c.subtotal-c.discount); c.couponDiscount=cp.amount; c.couponCode=appliedCoupon.code; c.grandTotal=Math.max(0,Math.round((c.grandTotal-cp.amount)*100)/100); c.profit-=cp.amount; }
+  return c; }
 function setCoinRedeem(v){ coinRedeem=Math.max(0,Math.floor(BBCore.num(v))); renderCart(); }
 function renderTotals(){
   const t=T(), c=billCalc(); const el=document.getElementById('billTotals'); if(!el)return;
@@ -355,7 +442,7 @@ function renderTotals(){
     cb.innerHTML = coinCfg.enabled? `<div class="card" style="background:#fdf6e0"><strong>🪙 Coins</strong> · Balance: <strong>${bal}</strong> (=${fmt(bal*(coinCfg.valuePerCoin||0))}) · This bill earns: <strong>+${earn}</strong>
     ${bal>=(coinCfg.minRedeem||0)?`<div class="row"><div><label>Redeem coins</label><input type="number" id="coinRedeemInp" value="${coinRedeem||''}" max="${bal}" oninput="BBApp.setCoinRedeem(this.value)"></div><div class="fixed" style="align-self:end"><button class="btn gold small" onclick="BBApp.setCoinRedeem(${bal})">Use all</button></div></div>`:`<p class="small muted">Redeem from ${coinCfg.minRedeem||0} coins · Earn ${coinCfg.perHundred} coins per ₹100</p>`}</div>` : ''; }
   const giftNote = cust && cust.stamps>=5 ? `<p class="badge ok">🎁 ${t.giftReady} (${cust.stamps} ${t.loyaltyStamps})</p>`:'';
-  el.innerHTML=`${giftNote}<table><tr><td>${t.total}</td><td class="right">${fmt(c.subtotal)}</td></tr><tr><td>${t.discount}</td><td class="right">− ${fmt(c.discount)}</td></tr><tr><td>${t.gst}</td><td class="right">+ ${fmt(c.gstTotal)}</td></tr>${c.coinDiscount?`<tr><td>🪙 Coins redeemed (${c.coinsRedeemed})</td><td class="right">− ${fmt(c.coinDiscount)}</td></tr>`:''}${c.extDiscount?`<tr><td>🧩 ${esc(c.extDiscountName||'Extension discount')}</td><td class="right">− ${fmt(c.extDiscount)}</td></tr>`:''}<tr><td><strong>${t.grandTotal}</strong></td><td class="right"><strong>${fmt(c.grandTotal)}</strong></td></tr></table>${payMode==='upi'||payMode==='split'?'<div id="upiQr" class="center"></div>':''}`;
+  el.innerHTML=`${giftNote}<table><tr><td>${t.total}</td><td class="right">${fmt(c.subtotal)}</td></tr><tr><td>${t.discount}</td><td class="right">− ${fmt(c.discount)}</td></tr><tr><td>${t.gst}</td><td class="right">+ ${fmt(c.gstTotal)}</td></tr>${c.couponDiscount?`<tr><td>🎟️ Coupon ${esc(c.couponCode||'')}</td><td class="right">− ${fmt(c.couponDiscount)}</td></tr>`:''}${c.coinDiscount?`<tr><td>🪙 Coins redeemed (${c.coinsRedeemed})</td><td class="right">− ${fmt(c.coinDiscount)}</td></tr>`:''}${c.extDiscount?`<tr><td>🧩 ${esc(c.extDiscountName||'Extension discount')}</td><td class="right">− ${fmt(c.extDiscount)}</td></tr>`:''}<tr><td><strong>${t.grandTotal}</strong></td><td class="right"><strong>${fmt(c.grandTotal)}</strong></td></tr></table>${payMode==='upi'||payMode==='split'?'<div id="upiQr" class="center"></div>':''}`;
   if((payMode==='upi'||payMode==='split') && S().settings.upiId && window.QRCode){ const q=document.getElementById('upiQr'); q.innerHTML=''; new QRCode(q,{text:`upi://pay?pa=${encodeURIComponent(S().settings.upiId)}&pn=${encodeURIComponent(S().settings.shopName)}&am=${c.grandTotal.toFixed(2)}&cu=INR`,width:150,height:150}); }
 }
 function paymentsFor(total){
@@ -388,7 +475,7 @@ function saveBill(){
         if(cust.stamps>=6){ bill.giftGiven=true; cust.gifts=(cust.gifts||0)+1; cust.stamps=0; cust.history.unshift({at:bill.date,text:`🎁 Gift given on bill #${billNo} (6th purchase)`}); }
       }
       S().bills.push(bill); log('Bill saved','#'+billNo+' '+fmt(bill.grandTotal)); if(window.DokanlyExtensions){ DokanlyExtensions.emit('billSaved',bill); BBCore.lowStock(S().products).forEach(p=>DokanlyExtensions.emit('lowStock',{name:p.name,stock:p.stock,barcode:p.barcode})); }
-      cart=[]; coinRedeem=0; cartCustomer={name:'',phone:''}; discount={type:'amt',value:0}; splitPay={cash:0,upi:0,card:0,due:0};
+      cart=[]; coinRedeem=0; appliedCoupon=null; cartCustomer={name:'',phone:''}; discount={type:'amt',value:0}; splitPay={cash:0,upi:0,card:0,due:0};
       BBStore.save();
       modal(`<div class="success-ic">✅</div><h3 class="center">${t.billSaved}</h3><p class="center">${t.billNo}: <strong>#${bill.billNo}</strong> · ${fmt(bill.grandTotal)}${bill.giftGiven?'<br>🎁 Gift given!':''}${bill.coinsEarned?'<br>🪙 +'+bill.coinsEarned+' coins earned':''}${bill.coinsRedeemed?'<br>🪙 '+bill.coinsRedeemed+' coins redeemed':''}</p>
       <div class="row"><button class="btn light" onclick="BBApp.closeModal()">${t.close}</button><button class="btn gold" onclick="BBApp.printBill('${bill.id}')">${t.print}</button><button class="btn ok" onclick="BBApp.shareBill('${bill.id}')">WhatsApp ${t.share}</button></div>`);
@@ -453,7 +540,7 @@ function viewBill(id){
   <div class="row" style="margin-top:10px"><button class="btn light" onclick="BBApp.returnForm('${b.id}')">${t.returnBill} / ${t.exchange}</button>${ownerOnly()?`<button class="btn danger" onclick="BBApp.deleteBill('${b.id}')">${t.delete}</button>`:''}</div>`);
   if(S().settings.upiId&&window.QRCode){ const q=document.querySelector('.modal #billQr'); if(q) new QRCode(q,{text:`upi://pay?pa=${encodeURIComponent(S().settings.upiId)}&pn=${encodeURIComponent(S().settings.shopName)}&am=${b.grandTotal.toFixed(2)}&cu=INR`,width:120,height:120}); }
 }
-function deleteBill(id){ if(!ownerOnly()){toast('Staff cannot delete bills');return;} if(!confirm('Delete this bill? Stock will be restored.'))return; const b=S().bills.find(x=>x.id===id); b.lines.forEach(l=>{const p=S().products.find(x=>x.id===l.productId); if(p)p.stock+=l.qty;}); b.deleted=true; log('Delete bill','#'+b.billNo); closeModal(); save('Bill deleted, stock restored'); }
+function deleteBill(id){ if(!ownerOnly()){toast('Staff cannot delete bills');return;} if(!confirm('Delete this bill? Stock will be restored.'))return; const b=S().bills.find(x=>x.id===id); b.lines.forEach(l=>{const p=S().products.find(x=>x.id===l.productId); if(p)p.stock+=l.qty;}); b.deleted=true; S().recycleBin.unshift({id:BBCore.uid('r'),type:'bill',at:new Date().toISOString(),data:{billNo:b.billNo,id:b.id}}); log('Delete bill','#'+b.billNo); closeModal(); save('Bill deleted, stock restored'); }
 function returnForm(id){
   const b=S().bills.find(x=>x.id===id), t=T();
   modal(`<h3>${t.returnBill} / ${t.exchange} — #${b.billNo}</h3>${b.lines.map((l,i)=>`<div class="list-item"><span>${esc(l.name)} × ${l.qty}</span><input type="number" id="ret_${i}" value="0" min="0" max="${l.qty}" style="width:80px"></div>`).join('')}
@@ -476,13 +563,18 @@ function doReturn(id,exchange){
 function baki(){
   const t=T(), s=S();
   const totalDue=s.customers.reduce((a,c)=>a+(c.due||0),0);
+  const tab=window._bakiTab||'customers';
+  const totalPay=(s.purchases||[]).reduce((a,p)=>a+Math.max(0,(p.total||0)-(p.paid||0)),0);
   main.innerHTML=`<h2 class="page">${t.baki}</h2>
-  <div class="card"><div class="glance-grid"><div><span>${t.toCollect}</span><strong>${fmt(totalDue)}</strong></div><div><span>${t.customers}</span><strong>${s.customers.length}</strong></div></div>
+  <div class="auth-tabs" style="max-width:420px"><div class="${tab==='customers'?'on':''}" onclick="window._bakiTab='customers';BBApp.go('baki')">Customers</div><div class="${tab==='suppliers'?'on':''}" onclick="window._bakiTab='suppliers';BBApp.go('baki')">Suppliers</div></div>
+  ${tab==='suppliers'?`<div class="card"><div class="glance-grid"><div><span>Total to pay</span><strong>${fmt(totalPay)}</strong></div><div><span>Suppliers</span><strong>${s.suppliers.length}</strong></div></div>
+  ${s.suppliers.length?s.suppliers.map(sup=>{ const due=(s.purchases||[]).filter(p=>p.supplierId===sup.id||p.supplierName===sup.name).reduce((a,p)=>a+Math.max(0,(p.total||0)-(p.paid||0)),0); return `<div class="list-item"><span><strong>${esc(sup.name)}</strong> ${esc(sup.phone||'')}</span><span class="badge ${due>0?'bad':'ok'}">${fmt(due)}</span></div>`; }).join(''):'<p class="muted">No suppliers yet. Add wholesalers from Purchases.</p>'}
+  <p><button class="btn gold" onclick="BBApp.go('purchases')">Purchases / Stock in</button> <button class="btn light" onclick="BBApp.go('supplierOrder')">🚚 Supplier order</button></p></div>`:`<div class="card"><div class="glance-grid"><div><span>${t.toCollect}</span><strong>${fmt(totalDue)}</strong></div><div><span>${t.customers}</span><strong>${s.customers.length}</strong></div></div>
   <div class="row" style="margin-top:12px"><button class="btn gold" onclick="BBApp.customerForm()">${t.addCustomer}</button><button class="btn ok" onclick="BBApp.importContacts()">📇 ${t.importContacts}</button></div>
   <input type="file" id="contactsFile" accept=".vcf,.csv,.txt" style="display:none" onchange="BBApp.contactsFile(this)">
   <p class="small muted">Phone contacts theke customer anle Baki Khata te jog hobe. Contact file (.vcf/.csv) o upload kora jabe.</p>
-  <label>${t.search}</label><input class="big-search" oninput="BBApp.renderCustomers(this.value)"><div id="custList"></div></div>`;
-  renderCustomers('');
+  <label>${t.search}</label><input class="big-search" oninput="BBApp.renderCustomers(this.value)"><div id="custList"></div></div>`}`;
+  if(tab==='customers') renderCustomers('');
 }
 let pendingContacts=[];
 async function importContacts(){
@@ -529,7 +621,7 @@ function saveCustomer(){ const name=document.getElementById('cuName').value.trim
 function receiveForm(id){ const c=S().customers.find(x=>x.id===id), t=T(); modal(`<h3>${t.receivePayment} — ${esc(c.name)}</h3><p>${t.balance}: <strong>${fmt(c.due||0)}</strong></p><label>${t.amount}</label><input id="recAmt" type="number"><p><button class="btn gold block" onclick="BBApp.doReceive('${id}')">${t.save}</button></p>`); }
 function doReceive(id){ const c=S().customers.find(x=>x.id===id); const amt=BBCore.num(document.getElementById('recAmt').value); c.due=Math.max(0,(c.due||0)-amt); c.history.unshift({at:new Date().toISOString(),text:`Payment received ${fmt(amt)}`}); log('Baki payment',c.name+' '+fmt(amt)); closeModal(); save('Saved ✓'); }
 function remindDue(id){ const c=S().customers.find(x=>x.id===id); const msg=T().dueReminder(c.name,Number(c.due||0).toLocaleString('en-IN'),S().settings.shopName); const phone=(c.phone||'').replace(/\D/g,''); window.open(`https://wa.me/${phone.length===10?'91'+phone:phone}?text=${encodeURIComponent(msg)}`,'_blank'); }
-function customerHistory(id){ const c=S().customers.find(x=>x.id===id), t=T(); modal(`<h3>${esc(c.name)} — ${t.history}</h3><p>${t.balance}: <strong>${fmt(c.due||0)}</strong> · ${t.loyaltyStamps}: ${[1,2,3,4,5].map(i=>`<span class="stamp ${c.stamps>=i?'on':''}">${c.stamps>=i?'★':i}</span>`).join('')} ${c.stamps>=5?'🎁 '+t.giftReady:''}</p>${(c.history||[]).map(h=>`<div class="list-item"><span>${esc(h.text)}</span><span class="small muted">${new Date(h.at).toLocaleDateString('en-IN')}</span></div>`).join('')||'<p class="muted">—</p>'}<p><button class="btn light block" onclick="BBApp.closeModal()">${t.close}</button></p>`); }
+function customerHistory(id){ const c=S().customers.find(x=>x.id===id), t=T(); modal(`<h3>${esc(c.name)} — ${t.history}</h3><p>${t.balance}: <strong>${fmt(c.due||0)}</strong> · ${t.loyaltyStamps}: ${[1,2,3,4,5].map(i=>`<span class="stamp ${c.stamps>=i?'on':''}">${c.stamps>=i?'★':i}</span>`).join('')} ${c.stamps>=5?'🎁 '+t.giftReady:''}</p>${emiSectionHTML(c)}<h4>${t.history}</h4>${(c.history||[]).map(h=>`<div class="list-item"><span>${esc(h.text)}</span><span class="small muted">${new Date(h.at).toLocaleDateString('en-IN')}</span></div>`).join('')||'<p class="muted">—</p>'}<p><button class="btn light block" onclick="BBApp.closeModal()">${t.close}</button></p>`); }
 
 /* ---------- PURCHASES / SUPPLIERS / EXPENSES ---------- */
 function purchases(){
@@ -630,7 +722,7 @@ function saveStore(){ const st=storeSettings(); st.title=document.getElementById
 function storeDataJSON(){ const st=storeSettings(), s=S(); const ph10=v=>String(v||'').replace(/\D/g,'').slice(-10);
   const customers=s.customers.map(c=>({phone:ph10(c.phone),name:c.name,coins:c.coins||0,due:c.due||0,stamps:c.stamps||0}));
   const orders=s.bills.filter(b=>!b.deleted).slice(-100).map(b=>({phone:ph10(b.customerPhone),billNo:b.billNo,date:b.date,total:b.grandTotal,items:(b.lines||[]).map(l=>l.name+' x'+l.qty),coinsEarned:b.coinsEarned||0}));
-  return {shop:s.settings.shopName,phone:s.settings.phone,upiId:s.settings.upiId,store:st,coinCfg:s.settings.coins||{},customers,orders,products:s.products.filter(p=>p.stock>0).map(p=>({name:p.name,category:p.category,size:p.size,colour:p.colour,price:p.sellPrice,mrp:p.mrp,stock:p.stock,barcode:p.barcode,coins:Math.floor(p.sellPrice/100)*(((s.settings.coins||{}).perHundred)||0)+(p.coinBonus||0)}))}; }
+  return {shop:s.settings.shopName,phone:s.settings.phone,upiId:s.settings.upiId,store:st,coinCfg:s.settings.coins||{},customers,orders,coupons:(s.coupons||[]).filter(c=>c.enabled!==false).map(c=>({code:c.code,type:c.type,value:c.value,minBill:c.minBill||0,maxOff:c.maxOff||0,expiry:c.expiry||''})),products:s.products.filter(p=>p.stock>0).map(p=>({name:p.name,category:p.category,size:p.size,colour:p.colour,price:p.sellPrice,mrp:p.mrp,stock:p.stock,barcode:p.barcode,photo:p.photo||'',coins:Math.floor(p.sellPrice/100)*(((s.settings.coins||{}).perHundred)||0)+(p.coinBonus||0)}))}; }
 function buildStoreHTML(){
   const data=JSON.stringify(storeDataJSON());
   const st2=storeSettings(), d2=storeDataJSON();
@@ -740,18 +832,21 @@ function cats(){const c=['All'];D.products.forEach(p=>{if(p.category&&!c.include
 function renderChips(){document.getElementById('chips').innerHTML=cats().map(c=>'<button class="chip '+(c===cat?'on':'')+'" onclick="setCat(\\''+c.replace(/'/g,'')+'\\')">'+c+'</button>').join('')}
 function setCat(c){cat=c;renderChips();render(document.getElementById('q').value)}
 function offPct(p){return p.mrp>p.price?Math.round((1-p.price/p.mrp)*100):0}
-function cardHTML(p,i){const off=offPct(p);return '<div class="card"><button class="heart '+(wish.includes(i)?'on':'')+'" onclick="toggleWish('+i+')">'+(wish.includes(i)?'❤️':'🤍')+'</button><div class="pimg" onclick="detail('+i+')">👕</div><div class="pinfo"><h3 onclick="detail('+i+')">'+p.name+'</h3><div>'+(p.size||'')+' '+(p.colour||'')+'</div>'+(off?'<span class="off">'+off+'% OFF</span> ':'')+'<div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<div class="coin">🪙 Earn +'+p.coins+' coins</div>':'')+'<button onclick="add('+i+')">Add to Cart</button></div></div>'}
+function cardHTML(p,i){const off=offPct(p);return '<div class="card"><button class="heart '+(wish.includes(i)?'on':'')+'" onclick="toggleWish('+i+')">'+(wish.includes(i)?'❤️':'🤍')+'</button><div class="pimg" onclick="detail('+i+')">'+(p.photo?'<img src="'+p.photo+'" style="width:100%;height:100%;object-fit:cover;border-radius:12px">':'👕')+'</div><div class="pinfo"><h3 onclick="detail('+i+')">'+p.name+'</h3><div>'+(p.size||'')+' '+(p.colour||'')+'</div>'+(off?'<span class="off">'+off+'% OFF</span> ':'')+'<div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<div class="coin">🪙 Earn +'+p.coins+' coins</div>':'')+'<button onclick="add('+i+')">Add to Cart</button></div></div>'}
 function render(q){q=(q||'').toLowerCase();document.getElementById('grid').innerHTML=D.products.map((p,i)=>({p,i})).filter(x=>(cat==='All'||x.p.category===cat)&&(!q||(x.p.name+' '+x.p.category+' '+(x.p.colour||'')).toLowerCase().includes(q))).map(x=>cardHTML(x.p,x.i)).join('')||'<p class="empty">No products found.</p>'}
-function detail(i){const p=D.products[i];document.getElementById('dlgBody').innerHTML='<div style="font-size:56px;text-align:center">👕</div><h3>'+p.name+'</h3><p>'+(p.category||'')+' '+(p.size||'')+' '+(p.colour||'')+'</p><div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<p class="coin">🪙 Earn +'+p.coins+' coins on this item</p>':'')+'<p>Stock: '+(p.stock>0?'In stock ('+p.stock+')':'Out of stock')+'</p><button onclick="add('+i+');dlg.close()">Add to Cart</button><button class="ghost" onclick="toggleWish('+i+');dlg.close()">'+(wish.includes(i)?'Remove from Wishlist':'Add to Wishlist')+'</button>';dlg.showModal()}
+function detail(i){const p=D.products[i];document.getElementById('dlgBody').innerHTML=(p.photo?'<img src="'+p.photo+'" style="width:100%;border-radius:14px">':'<div style="font-size:56px;text-align:center">👕</div>')<h3>'+p.name+'</h3><p>'+(p.category||'')+' '+(p.size||'')+' '+(p.colour||'')+'</p><div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<p class="coin">🪙 Earn +'+p.coins+' coins on this item</p>':'')+'<p>Stock: '+(p.stock>0?'In stock ('+p.stock+')':'Out of stock')+'</p><button onclick="add('+i+');dlg.close()">Add to Cart</button><button class="ghost" onclick="toggleWish('+i+');dlg.close()">'+(wish.includes(i)?'Remove from Wishlist':'Add to Wishlist')+'</button>';dlg.showModal()}
 function toggleWish(i){wish=wish.includes(i)?wish.filter(x=>x!==i):wish.concat(i);localStorage.setItem('store_wish',JSON.stringify(wish));render(document.getElementById('q').value);renderAccount()}
 function add(i){cart[i]=(cart[i]||0)+1;saveCart()}
 function setQty(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];saveCart()}
 function saveCart(){localStorage.setItem('store_cart',JSON.stringify(cart));upd();renderCart()}
-function totals(){let c=0,t=0,cn=0;for(const i in cart){c+=cart[i];t+=D.products[i].price*cart[i];cn+=(D.products[i].coins||0)*cart[i]}const del=t===0?0:(t>=D.store.freeAbove?0:D.store.deliveryCharge);return{c,t,del,cn,grand:t+del}}
+let appliedCoupon=null;
+function couponOff(t){if(!appliedCoupon)return 0;const cp=appliedCoupon;if(cp.expiry&&cp.expiry<new Date().toISOString().slice(0,10))return 0;if(cp.minBill&&t<cp.minBill)return 0;let a=cp.type==='pct'?t*cp.value/100:cp.value;if(cp.maxOff)a=Math.min(a,cp.maxOff);return Math.min(Math.round(a*100)/100,t)}
+function applyCoupon(){const code=(document.getElementById('couponCode').value||'').trim().toUpperCase();const cp=(D.coupons||[]).find(x=>x.code===code);if(!cp){alert('Coupon not found');return}appliedCoupon=cp;renderCart();alert('Coupon applied: '+code)}
+function totals(){let c=0,t=0,cn=0;for(const i in cart){c+=cart[i];t+=D.products[i].price*cart[i];cn+=(D.products[i].coins||0)*cart[i]}const off=couponOff(t);const del=t===0?0:(t>=D.store.freeAbove?0:D.store.deliveryCharge);return{c,t,del,cn,off,grand:Math.max(0,t-off)+del}}
 function upd(){const x=totals();document.getElementById('cc').textContent=x.c?'('+x.c+')':''}
 function renderCart(){const x=totals();const el=document.getElementById('cartItems');if(!x.c){el.innerHTML='<p class="empty">🛒 Your cart is empty. Add products from Home.</p>';document.getElementById('cartTot').innerHTML='';return}
 el.innerHTML=Object.keys(cart).map(i=>{const p=D.products[i];return '<div class="rowline"><span><strong>'+p.name+'</strong><br>'+fmt(p.price)+' × '+cart[i]+'</span><span class="qty"><button onclick="setQty('+i+',-1)">−</button>'+cart[i]+'<button onclick="setQty('+i+',1)">+</button></span><strong>'+fmt(p.price*cart[i])+'</strong></div>'}).join('');
-document.getElementById('cartTot').innerHTML='<div class="rowline"><span>Subtotal</span><span>'+fmt(x.t)+'</span></div><div class="rowline"><span>Delivery</span><span>'+(x.del?fmt(x.del):'FREE')+'</span></div>'+(x.cn?'<div class="rowline"><span>Coins you will earn</span><span>🪙 +'+x.cn+'</span></div>':'')+'<div class="rowline"><strong>Total</strong><strong>'+fmt(x.grand)+'</strong></div>';
+document.getElementById('cartTot').innerHTML='<div class="rowline"><span>Subtotal</span><span>'+fmt(x.t)+'</span></div>'+(x.off?'<div class="rowline"><span>🎟️ Coupon '+(appliedCoupon?appliedCoupon.code:'')+'</span><span>− '+fmt(x.off)+'</span></div>':'')+'<div class="rowline"><span>Delivery</span><span>'+(x.del?fmt(x.del):'FREE')+'</span></div><div style="display:flex;gap:8px;margin:8px 0"><input id="couponCode" placeholder="Coupon code" style="flex:1;padding:10px;border:1.5px solid #d5ddef;border-radius:10px"><button onclick="applyCoupon()" style="width:auto;padding:10px 16px">Apply</button></div>'+(x.cn?'<div class="rowline"><span>Coins you will earn</span><span>🪙 +'+x.cn+'</span></div>':'')+'<div class="rowline"><strong>Total</strong><strong>'+fmt(x.grand)+'</strong></div>';
 document.getElementById('codNote').textContent=D.store.cod?'Cash on Delivery available. UPI: '+(D.upiId||''):'Please pay by UPI: '+(D.upiId||'');
 if(acct){document.getElementById('nm').value=acct.name||'';document.getElementById('ph').value=acct.phone||'';document.getElementById('ad').value=acct.address||''}}
 function order(){const x=totals();if(!x.c){alert('Cart is empty');return}const name=document.getElementById('nm').value.trim(),phone=ph10(document.getElementById('ph').value),addr=document.getElementById('ad').value.trim();if(!name||phone.length<10||!addr){alert('Please fill name, 10-digit mobile and full address.');return}
@@ -759,7 +854,7 @@ const lines=Object.keys(cart).map(i=>D.products[i].name+' x'+cart[i]+' = '+fmt(D
 const ord={date:new Date().toISOString(),total:x.grand,items:lines,coins:x.cn,status:'Order placed — shop will confirm on WhatsApp'};
 myOrders.unshift(ord);localStorage.setItem('store_myorders',JSON.stringify(myOrders));
 acct={name,phone,address:addr};localStorage.setItem('store_acct',JSON.stringify(acct));
-const msg='New Order — '+D.shop+'\\n'+lines.join('\\n')+'\\nDelivery: '+(x.del?fmt(x.del):'FREE')+'\\nTotal: '+fmt(x.grand)+(x.cn?'\\nCoins to earn: +'+x.cn:'')+'\\nName: '+name+'\\nPhone: '+phone+'\\nAddress: '+addr;
+const msg='New Order — '+D.shop+'\\n'+lines.join('\\n')+'\\nSubtotal: '+fmt(x.t)+(x.off?'\\nCoupon '+(appliedCoupon?appliedCoupon.code:'')+': − '+fmt(x.off):'')+'\\nDelivery: '+(x.del?fmt(x.del):'FREE')+'\\nTotal: '+fmt(x.grand)+(x.cn?'\\nCoins to earn: +'+x.cn:'')+'\\nName: '+name+'\\nPhone: '+phone+'\\nAddress: '+addr;
 cart={};saveCart();show('orders');
 window.open('https://wa.me/91'+ph10(D.store.whatsapp)+'?text='+encodeURIComponent(msg),'_blank')}
 function shopCustomer(){if(!acct)return null;return (D.customers||[]).find(c=>c.phone===acct.phone)||null}
@@ -819,7 +914,7 @@ function setLogo(input){ const f=input.files[0]; if(!f)return; const r=new FileR
 function saveSettings(){ const v=id=>document.getElementById(id).value.trim(); Object.assign(S().settings,{shopName:v('seShop'),phone:v('sePhone'),upiId:v('seUpi'),gstin:v('seGstin'),address:v('seAddr'),footer:v('seFooter'),printSize:document.getElementById('sePrint').value,pin:v('sePin'),theme:{primary:document.getElementById('seThemeP').value,accent:document.getElementById('seThemeA').value},updateUrl:v('seUpdateUrl'),donateUrl:v('seDonateUrl'),donateUpiId:v('seDonateUpi'),cryptoNetwork:v('seCryptoNetwork'),cryptoWallet:v('seCryptoWallet'),coins:{enabled:document.getElementById('seCoinOn').value==='on',perHundred:BBCore.num(document.getElementById('seCoinPer').value),valuePerCoin:BBCore.num(document.getElementById('seCoinVal').value),maxRedeemPct:BBCore.num(document.getElementById('seCoinMax').value),minRedeem:BBCore.num(document.getElementById('seCoinMin').value)}}); log('Settings updated',''); save('Saved ✓'); }
 function users(){
   const t=T();
-  main.innerHTML=`<h2 class="page">${t.users}</h2><div class="card">${S().users.map(u=>`<div class="list-item"><span><strong>${esc(u.name)}</strong> ${esc(u.mobile||u.googleEmail||'')}</span><span class="badge">${u.role==='owner'?t.owner:t.staff}</span></div>`).join('')}
+  main.innerHTML=`<h2 class="page">👥 ${t.userManage}</h2><div class="card">${S().users.map(u=>`<div class="list-item"><span><strong>${esc(u.name)}</strong> ${esc(u.mobile||u.googleEmail||'')}</span><span><span class="badge">${u.role==='owner'?t.owner:t.staff}</span> ${ownerOnly()&&u.role!=='owner'?`<button class="btn light small" onclick="BBApp.resetStaffPassword('${u.id}')">Reset password</button>`:''}</span></div>`).join('')}
   ${ownerOnly()?`<h3>${t.add} ${t.staff}</h3><label>${t.name}</label><input id="nuName"><label>${t.mobile}</label><input id="nuMobile"><label>${t.password}</label><input id="nuPass" type="password"><p><button class="btn gold block" onclick="BBApp.addUser()">${t.add}</button></p><p class="small muted">Staff cannot delete bills, change prices, or see profit.</p>`:''}</div>`;
 }
 async function addUser(){ const name=document.getElementById('nuName').value.trim(), mobile=document.getElementById('nuMobile').value.trim(), pass=document.getElementById('nuPass').value; if(!name||!mobile||!pass){toast('All fields required');return;} S().users.push({id:BBCore.uid('u'),name,mobile,passHash:await BBStore.sha256(pass),role:'staff'}); log('Add staff',name); save('Staff added ✓'); }
@@ -828,7 +923,8 @@ function backup(){
   const t=T();
   main.innerHTML=`<h2 class="page">${t.backup}</h2><div class="card">
   <p>${BBStore.firebaseReady?'✅ Automatic daily backup to Firebase is ON. Last: '+esc(S().settings.lastBackup||'-'):'Firebase not connected yet — take manual backups regularly, or connect Firebase for automatic daily backup.'}</p>
-  <div class="row"><button class="btn gold" onclick="BBApp.doBackup()">${t.backupNow}</button></div>
+  <div class="row"><button class="btn gold" onclick="BBApp.doBackup()">${t.backupNow}</button><button class="btn light" onclick="BBApp.shareBackup()">☁️ Share / Save to Drive</button></div>
+  <p class="small muted">Share backup se Google Drive e save kore rakhle phone hariye geleo data ferot pabe.</p>
   <label>${t.restore} (backup file)</label><input type="file" accept=".json" onchange="BBApp.doRestore(this)"></div>`;
 }
 function doBackup(){ downloadText(JSON.stringify(S(),null,2),'dokanly-backup-'+todayStr()+'.json'); S().settings.lastBackup=todayStr(); log('Manual backup',''); BBStore.save(); toast('Backup downloaded ✓'); }
@@ -857,6 +953,7 @@ function adminPanel(){
     <div><span>${t.users}</span><strong>${s.users.length}</strong></div>
   </div>
   <p class="small muted">${BBStore.firebaseReady?'✅ Firebase connected — phone + computer sync is ON.':'⚠️ Local mode — Firebase sync is not connected yet.'} Last backup: ${esc(s.settings.lastBackup||'-')}</p></div>
+  <div class="card"><h3>👥 ${t.userManage}</h3><p class="small muted">Owner, staff add/remove, role change — sob ekhane.</p><button class="btn gold block" onclick="BBApp.go('users')">👥 ${t.userManage}</button></div>
   <div class="card"><h3>Owner Controls</h3><div class="options-grid">
     <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
     <button onclick="BBApp.go('users')"><span>👥</span>${t.users}</button>
@@ -870,6 +967,8 @@ function adminPanel(){
     <button onclick="BBApp.go('bills')"><span>🕐</span>${t.history}</button>
     <button onclick="BBApp.go('purchases')"><span>🚚</span>${t.purchases}</button>
     <button onclick="BBApp.go('expenses')"><span>💸</span>${t.expenses}</button>
+    <button onclick="BBApp.go('attendance')"><span>🧑‍🤝‍🧑</span>Attendance</button>
+    ${BBStore.isAppOwner()?`<button onclick="BBApp.go('owner')"><span>👑</span>App Owner</button>`:''}
     <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
     <button onclick="BBApp.go('dashboard')"><span>🏠</span>${t.home}</button>
   </div></div>
@@ -907,7 +1006,7 @@ function account(){
   const t=T(), s=S(), u=BBStore.session||{};
   const menuBtn=(icon,label,route,gold)=>`<button class="menu-row ${gold?'gold-row':''}" onclick="BBApp.go('${route}')"><span>${icon} ${label}</span><span>›</span></button>`;
   const big3 = ownerOnly()
-    ? `<button class="big-opt gold" onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button><button class="big-opt blue" onclick="BBApp.go('users')"><span>👥</span>${t.userManage}</button><button class="big-opt green" onclick="BBApp.go('tools')"><span>🧰</span>${t.tools}</button>`
+    ? `<button class="big-opt gold" onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button><button class="big-opt green" onclick="BBApp.go('tools')"><span>🧰</span>${t.tools}</button><button class="big-opt blue" onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>`
     : `<button class="big-opt green" onclick="BBApp.go('tools')"><span>🧰</span>${t.tools}</button><button class="big-opt blue" onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button><button class="big-opt gold" onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>`;
   main.innerHTML=`<h2 class="page">👤 ${t.account}</h2>
   <div class="card profile-card"><div class="avatar">${esc((u.name||'D').slice(0,1).toUpperCase())}</div>
@@ -923,7 +1022,9 @@ function account(){
   ${menuBtn('💾',t.backup,'backup')}
   ${menuBtn('📋',t.activity,'activity')}
   ${menuBtn('❓',t.help||'Help','help')}
-  <button class="menu-row" onclick="document.getElementById('logoutBtn').click()"><span>🚪 Logout</span><span>›</span></button></div>`;
+  <button class="menu-row" onclick="BBApp.go('shops')"><span>🏪 My Shops</span><span>›</span></button>
+  ${BBStore.isAppOwner()?`<button class="menu-row" onclick="BBApp.go('owner')"><span>👑 App Owner Panel</span><span>›</span></button>`:''}
+  <button class="menu-row" onclick="BBApp.logout()"><span>🚪 Logout</span><span>›</span></button></div>`;
 }
 function tools(){
   const t=T();
@@ -937,11 +1038,21 @@ function tools(){
     <button onclick="BBApp.go('reports')"><span>📊</span>${t.reports}</button>
     <button onclick="BBApp.go('store')"><span>🌐</span>${t.onlineStore||'Online Store'}</button>
     <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
-    <button onclick="BBApp.go('users')"><span>👥</span>${t.userManage}</button>
     <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
     <button onclick="BBApp.go('activity')"><span>📋</span>${t.activity}</button>
+    <button onclick="BBApp.go('sizecolour')"><span>👕</span>Size/Colour</button>
+    <button onclick="BBApp.go('dayclose')"><span>🌙</span>Day Close</button>
+    <button onclick="BBApp.go('supplierOrder')"><span>🚚</span>Supplier Order</button>
+    <button onclick="BBApp.go('coupons')"><span>🎟️</span>Coupons</button>
+    <button onclick="BBApp.go('capack')"><span>🧾</span>CA Pack</button>
+    <button onclick="BBApp.go('recycle')"><span>♻️</span>Recycle Bin</button>
+    <button onclick="BBApp.go('invite')"><span>🎁</span>Invite</button>
+    <button onclick="BBApp.go('shops')"><span>🏪</span>My Shops</button>
     <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
+    <button onclick="BBApp.go('attendance')"><span>🧑‍🤝‍🧑</span>Attendance</button>
+    ${BBStore.isAppOwner()?`<button onclick="BBApp.go('owner')"><span>👑</span>App Owner</button>`:''}
     <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
+    ${BBStore.isAppOwner()?`<button onclick="BBApp.go('owner')"><span>👑</span>App Owner</button>`:''}
     ${ownerOnly()?`<button onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button>`:''}
     ${customExts().filter(e=>e.enabled!==false&&e.type==='link').map(e=>`<button onclick="window.open('${esc(e.url)}','_blank')"><span>🧩</span>${esc(e.name)}</button>`).join('')}
   </div></div>`;
@@ -1034,22 +1145,270 @@ async function checkUpdate(){
   }catch(e){ box.innerHTML='<p class="small muted">Could not check update. Check internet and the URL.</p>'; }
 }
 
+/* ---------- v1.1.0 FEATURES ---------- */
+function setupChecklistHTML(){
+  const s=S(); if(s.settings.setupDone && s.settings.setupDone.hide) return '';
+  const steps=[
+    {done:s.products.length>0, label:'Add first item', go:"BBApp.go('products');setTimeout(()=>BBApp.productForm(),50)"},
+    {done:!!s.settings.upiId, label:'Set UPI ID', go:"BBApp.go('settings')"},
+    {done:s.customers.length>0, label:'Add a customer', go:"BBApp.go('baki')"},
+    {done:s.bills.length>0, label:'Make first bill', go:"BBApp.go('billing')"}
+  ];
+  const done=steps.filter(x=>x.done).length;
+  if(done===steps.length) return '';
+  return `<div class="card setup-card"><div class="glance-head"><h3>Set up shop — ${done}/${steps.length} done</h3><button class="link-btn" onclick="BBApp.hideSetup()">Hide ✕</button></div>
+  <div class="setup-bar"><i style="width:${done/steps.length*100}%"></i></div>
+  <p>${steps.map(x=>x.done?`<span class="setup-done">✓ ${x.label}</span>`:`<button class="link-btn" onclick="${x.go}">${x.label}</button>`).join(' · ')}</p></div>`;
+}
+function hideSetup(){ S().settings.setupDone=S().settings.setupDone||{}; S().settings.setupDone.hide=true; save(); }
+function photoPicked(input){
+  const f=input.files&&input.files[0]; if(!f) return;
+  const img=new Image(); const url=URL.createObjectURL(f);
+  img.onload=()=>{ const c=document.createElement('canvas'); const max=480; const r=Math.min(1,max/Math.max(img.width,img.height)); c.width=Math.round(img.width*r); c.height=Math.round(img.height*r); c.getContext('2d').drawImage(img,0,0,c.width,c.height); window._pfPhoto=c.toDataURL('image/jpeg',0.72); const pv=document.getElementById('pfPhotoPrev'); if(pv) pv.innerHTML=`<img src="${window._pfPhoto}" style="max-width:120px;border-radius:10px;margin-top:6px">`; URL.revokeObjectURL(url); };
+  img.src=url;
+}
+function voiceBill(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ modal(`<h3>🗣️ Voice Bill</h3><p class="small">Voice is not supported in this browser. Type what you would say:</p><label>Say / type</label><input id="vbText" placeholder="2 ta cotton saree 450 taka"><p><button class="btn gold block" onclick="BBApp.voiceBillText()">Add to bill</button></p>`); return; }
+  const rec=new SR(); rec.lang='en-IN'; rec.interimResults=false;
+  toast('🎤 Listening… say: 2 ta saree 450 taka');
+  rec.onresult=e=>{ const txt=e.results[0][0].transcript; applyVoiceBill(txt); };
+  rec.onerror=()=>toast('Voice failed — try again');
+  rec.start();
+}
+function voiceBillText(){ const v=document.getElementById('vbText').value; closeModal(); applyVoiceBill(v); }
+function applyVoiceBill(txt){
+  const r=BBCore.parseVoiceBill(txt,S().products);
+  if(!r||!r.product){ toast('Product not found: "'+txt+'"'); return; }
+  const p=r.product; const ex=cart.find(c=>c.productId===p.id);
+  if(ex){ ex.qty=Math.min(p.stock, ex.qty+r.qty); ex.sellPrice=r.price; }
+  else cart.push({productId:p.id,name:p.name,size:p.size||'',colour:p.colour||'',barcode:p.barcode,imei:p.imei||'',sellPrice:r.price,buyPrice:p.buyPrice||0,gstPct:p.gstPct||0,warrantyMonths:p.warrantyMonths||0,coinBonus:p.coinBonus||0,qty:Math.min(r.qty,p.stock||r.qty)});
+  toast('Added: '+p.name+' × '+r.qty+' @ '+fmt(r.price)); renderCart();
+}
+function applyCouponCode(){
+  const code=(document.getElementById('couponInp').value||'').trim();
+  if(!code){ appliedCoupon=null; renderCart(); return; }
+  const cp=BBCore.findCoupon(S().coupons,code);
+  if(!cp){ toast('Coupon not found: '+code); return; }
+  const res=BBCore.applyCoupon(cp, billCalc().subtotal);
+  if(res.error){ toast(res.error); return; }
+  appliedCoupon=cp; toast('Coupon applied: −'+fmt(res.amount)); renderCart();
+}
+function couponsScreen(){
+  const s=S();
+  main.innerHTML=`<h2 class="page">🎟️ Coupons & Offers</h2>
+  <div class="card"><h3>New coupon</h3>
+  <div class="row"><div><label>Code</label><input id="cpCode" placeholder="EID10"></div><div><label>Type</label><select id="cpType"><option value="pct">% off</option><option value="amt">₹ off</option></select></div><div><label>Value</label><input id="cpVal" type="number"></div></div>
+  <div class="row"><div><label>Min bill ₹</label><input id="cpMin" type="number" value="0"></div><div><label>Max off ₹ (0 = no limit)</label><input id="cpMax" type="number" value="0"></div><div><label>Expiry</label><input id="cpExp" type="date"></div></div>
+  <p><button class="btn gold" onclick="BBApp.saveCoupon()">Save coupon</button></p></div>
+  <div class="card">${(s.coupons||[]).length? s.coupons.map(c=>`<div class="list-item"><span><strong>${esc(c.code)}</strong> — ${c.type==='pct'?c.value+'% off':fmt(c.value)+' off'}${c.minBill?' · min '+fmt(c.minBill):''}${c.expiry?' · till '+c.expiry:''}</span><span><button class="btn light small" onclick="BBApp.toggleCoupon('${c.id}')">${c.enabled===false?'Enable':'Disable'}</button> <button class="btn danger small" onclick="BBApp.deleteCoupon('${c.id}')">Delete</button></span></div>`).join(''):'<p class="muted">No coupons yet. Create one for Eid / Puja offers — customers can use it in billing and on your online store.</p>'}</div>`;
+}
+function saveCoupon(){
+  const code=(document.getElementById('cpCode').value||'').trim().toUpperCase(); const val=BBCore.num(document.getElementById('cpVal').value);
+  if(!code||!val){ toast('Code and value are required'); return; }
+  S().coupons=S().coupons||[]; S().coupons.push({id:BBCore.uid('cp'),code,type:document.getElementById('cpType').value,value:val,minBill:BBCore.num(document.getElementById('cpMin').value),maxOff:BBCore.num(document.getElementById('cpMax').value),expiry:document.getElementById('cpExp').value,enabled:true});
+  log('Add coupon',code); save('Coupon saved ✓');
+}
+function toggleCoupon(id){ const c=S().coupons.find(x=>x.id===id); if(c){ c.enabled=c.enabled===false?true:false; save(); } }
+function deleteCoupon(id){ S().coupons=S().coupons.filter(x=>x.id!==id); save('Coupon deleted'); }
+function sizeColourScreen(){
+  const r=BBCore.sizeColourStock(S().products);
+  const chip=(obj)=>Object.keys(obj).sort().map(k=>`<span class="badge ${obj[k]<=5?'bad':'ok'}">${esc(k)}: ${obj[k]}</span>`).join(' ');
+  main.innerHTML=`<h2 class="page">👕 Size / Colour Stock</h2>
+  <div class="card"><h3>By size</h3><p>${chip(r.bySize)||'—'}</p><h3>By colour</h3><p>${chip(r.byColour)||'—'}</p></div>
+  <div class="card"><h3>All items (low stock first)</h3>${r.rows.length?`<div style="overflow:auto"><table><tr><th>Item</th><th>Size</th><th>Colour</th><th>Stock</th></tr>${r.rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.size)}</td><td>${esc(x.colour)}</td><td><span class="badge ${x.low?'bad':'ok'}">${x.stock}</span></td></tr>`).join('')}</table></div>`:'<p class="muted">No products yet.</p>'}</div>
+  ${r.lowRows.length?`<div class="card"><h3>⚠️ Order these soon</h3>${r.lowRows.map(x=>`<div class="list-item"><span>${esc(x.name)} ${esc(x.size)} ${esc(x.colour)}</span><strong>${x.stock} left</strong></div>`).join('')}<p><button class="btn gold" onclick="BBApp.go('supplierOrder')">🚚 Order from supplier</button></p></div>`:''}`;
+}
+function supplierOrderScreen(){
+  const low=BBCore.lowStock(S().products);
+  main.innerHTML=`<h2 class="page">🚚 Supplier Order</h2>
+  <div class="card"><label>Supplier</label><select id="soSupplier">${S().suppliers.length?S().suppliers.map(s=>`<option value="${esc(s.phone||'')}">${esc(s.name)} ${esc(s.phone||'')}</option>`).join(''):'<option value="">No suppliers yet — add from Purchases</option>'}</select>
+  <h3>Low stock items</h3>${low.length?low.map((p,i)=>`<div class="list-item"><span><input type="checkbox" id="so_${i}" checked> <strong>${esc(p.name)}</strong> ${esc(p.size||'')} ${esc(p.colour||'')} <span class="small muted">(${p.stock} left)</span></span><span>Order <input type="number" id="soq_${i}" value="10" style="width:70px"> pcs</span></div>`).join(''):'<p class="muted">No low-stock items. 🎉</p>'}
+  ${low.length?`<p><button class="btn gold block" onclick="BBApp.sendSupplierOrder()">Send order on WhatsApp</button></p>`:''}</div>`;
+  window._soItems=low;
+}
+function sendSupplierOrder(){
+  const items=(window._soItems||[]).filter((p,i)=>{ const c=document.getElementById('so_'+i); return c&&c.checked; }).map((p,i)=>({name:p.name,size:p.size,orderQty:BBCore.num(document.getElementById('soq_'+i).value)||10}));
+  if(!items.length){ toast('Select at least one item'); return; }
+  const phone=BBCore.cleanPhone(document.getElementById('soSupplier').value);
+  const text=BBCore.supplierOrderText(items,S().settings.shopName);
+  window.open('https://wa.me/'+(phone?'91'+phone:'')+'?text='+encodeURIComponent(text),'_blank');
+}
+function dayCloseScreen(){
+  const today=todayStr(); const d=BBCore.dayCloseCalc(S(),today);
+  const closes=S().dayCloses||[];
+  main.innerHTML=`<h2 class="page">🌙 Day Close — Cash Tally</h2>
+  <div class="card"><table>
+  <tr><td>Bills today</td><td class="right">${d.bills}</td></tr>
+  <tr><td>Total sales</td><td class="right">${fmt(d.sales)}</td></tr>
+  <tr><td>Cash in (sales + customer payments)</td><td class="right">${fmt(d.cashIn)}</td></tr>
+  <tr><td>UPI in</td><td class="right">${fmt(d.upiIn)}</td></tr>
+  <tr><td>Card in</td><td class="right">${fmt(d.cardIn)}</td></tr>
+  <tr><td>Due given today</td><td class="right">${fmt(d.dueGiven)}</td></tr>
+  <tr><td>Cash out (expenses + purchases paid)</td><td class="right">− ${fmt(d.cashOut)}</td></tr>
+  <tr><td><strong>Expected cash in drawer</strong></td><td class="right"><strong>${fmt(d.expectedCash)}</strong></td></tr></table>
+  <label>Counted cash ₹</label><input id="dcCounted" type="number" placeholder="Count notes and enter">
+  <p><button class="btn gold block" onclick="BBApp.saveDayClose()">Close day & save</button></p>
+  <p><button class="btn light block" onclick="BBApp.whatsappSummary()">📲 Send today's summary on WhatsApp</button></p></div>
+  ${closes.length?`<div class="card"><h3>Past day closes</h3>${closes.slice(0,10).map(c=>`<div class="list-item"><span>${c.date} · Expected ${fmt(c.expectedCash)} · Counted ${fmt(c.counted)}</span><span class="badge ${c.diff===0?'ok':'bad'}">${c.diff===0?'Matched ✓':(c.diff>0?'+':'')+fmt(c.diff)}</span></div>`).join('')}</div>`:''}`;
+}
+function saveDayClose(){
+  const d=BBCore.dayCloseCalc(S(),todayStr()); const counted=BBCore.num(document.getElementById('dcCounted').value);
+  const rec=Object.assign({},d,{id:BBCore.uid('dc'),counted,diff:Math.round((counted-d.expectedCash)*100)/100,at:new Date().toISOString()});
+  S().dayCloses=S().dayCloses||[]; S().dayCloses.unshift(rec); log('Day close',rec.date+' diff '+rec.diff); save('Day closed ✓ '+(rec.diff===0?'Cash matched!':'Difference: '+fmt(rec.diff)));
+}
+function whatsappSummary(){
+  const today=todayStr(); const rep=BBCore.reportSummary(S().bills,today,today); const due=S().customers.reduce((a,c)=>a+(c.due||0),0);
+  const text=`📊 ${S().settings.shopName} — Today (${today})\nSales: ${fmt(rep.sales)}\nProfit: ${fmt(rep.profit)}\nBills: ${rep.billCount}\nCash: ${fmt(rep.cash)} · UPI: ${fmt(rep.upi)} · Due given: ${fmt(rep.due)}\nTotal due to collect: ${fmt(due)}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+}
+function emiSectionHTML(c){
+  const plans=(S().emiPlans||[]).filter(p=>p.customerId===c.id);
+  return `<h4>💳 EMI / Kisti</h4>${plans.length?plans.map(p=>{ const st=BBCore.emiStatus(p); return `<div class="card" style="background:#f4f8ff"><strong>${fmt(p.total)}</strong> · ${p.schedule.length} kisti · Paid ${fmt(st.paid)} · Left ${fmt(st.remaining)}${st.overdue?` · <span class="badge bad">${st.overdue} overdue</span>`:''}${st.next?`<br><span class="small">Next: ${fmt(st.next.amount)} by ${st.next.dueDate}</span> <button class="btn gold small" onclick="BBApp.payEmi('${p.id}')">Mark paid</button>`:'<br><span class="badge ok">Completed ✓</span>'}</div>`; }).join(''):'<p class="small muted">No EMI plan for this customer.</p>'}
+  <div class="row"><div><label>EMI total ₹</label><input id="emiTotal" type="number"></div><div><label>Kisti (months)</label><input id="emiN" type="number" value="3"></div><div class="fixed" style="align-self:end"><button class="btn light small" onclick="BBApp.createEmi('${c.id}')">Create EMI</button></div></div>`;
+}
+function createEmi(customerId){
+  const total=BBCore.num(document.getElementById('emiTotal').value), n=parseInt(document.getElementById('emiN').value,10)||3;
+  if(!total){ toast('Enter EMI total'); return; }
+  const c=S().customers.find(x=>x.id===customerId);
+  S().emiPlans=S().emiPlans||[]; S().emiPlans.push({id:BBCore.uid('emi'),customerId,total,schedule:BBCore.emiSchedule(total,n),createdAt:new Date().toISOString()});
+  if(c){ c.due=(c.due||0)+total; c.history.unshift({type:'emi',text:'EMI plan created: '+fmt(total)+' in '+n+' kisti',at:new Date().toISOString()}); }
+  log('EMI created',c?c.name:customerId); save('EMI plan created ✓'); customerHistory(customerId);
+}
+function payEmi(planId){
+  const p=(S().emiPlans||[]).find(x=>x.id===planId); if(!p) return;
+  const next=p.schedule.find(s=>!s.paid); if(!next) return;
+  next.paid=true; next.paidAt=new Date().toISOString();
+  const c=S().customers.find(x=>x.id===p.customerId);
+  if(c){ c.due=Math.max(0,(c.due||0)-next.amount); c.history.unshift({type:'payment',mode:'cash',amount:next.amount,text:'EMI kisti '+next.n+' paid: '+fmt(next.amount),at:new Date().toISOString()}); }
+  log('EMI payment',fmt(next.amount)); save('Kisti paid ✓'); if(c) customerHistory(c.id);
+}
+function attendanceScreen(){
+  const month=todayStr().slice(0,7); const today=todayStr();
+  const users=S().users;
+  main.innerHTML=`<h2 class="page">🧑‍🤝‍🧑 Staff Attendance & Salary</h2>
+  <div class="card"><label>Date</label><input id="attDate" type="date" value="${today}" onchange="BBApp.go('attendance')">
+  ${users.map(u=>{ const day=(S().attendance||{})[today]||{}; const v=day[u.id]||''; const sum=BBCore.attendanceSummary(S().attendance||{},u.id,month); return `<div class="list-item"><span><strong>${esc(u.name)}</strong> (${u.role})<br><span class="small muted">This month: ${sum.present} present · ${sum.half} half · ${sum.absent} absent</span></span><span>
+  ${['present','half','absent'].map(x=>`<button class="chip ${v===x?'on':''}" onclick="BBApp.markAtt('${u.id}','${x}')">${x}</button>`).join('')}</span></div>
+  <div class="row"><div><label>Monthly salary ₹</label><input type="number" id="sal_${u.id}" value="${u.salary||''}"></div><div class="fixed" style="align-self:end"><button class="btn light small" onclick="BBApp.paySalary('${u.id}')">Pay salary (${sum.payableDays} days)</button></div></div>`; }).join('')}
+  </div>
+  ${(S().salaryPayments||[]).length?`<div class="card"><h3>Salary payments</h3>${S().salaryPayments.slice(0,10).map(p=>`<div class="list-item"><span>${esc(p.name)} · ${p.month} · ${p.days} days</span><strong>${fmt(p.amount)}</strong></div>`).join('')}</div>`:''}`;
+}
+function markAtt(userId,val){
+  const date=document.getElementById('attDate').value||todayStr();
+  S().attendance=S().attendance||{}; S().attendance[date]=S().attendance[date]||{}; S().attendance[date][userId]=val; save();
+}
+function paySalary(userId){
+  const u=S().users.find(x=>x.id===userId); if(!u) return;
+  const monthly=BBCore.num(document.getElementById('sal_'+userId).value); u.salary=monthly;
+  const month=todayStr().slice(0,7); const sum=BBCore.attendanceSummary(S().attendance||{},userId,month);
+  const amount=Math.round(monthly/30*sum.payableDays);
+  if(!monthly){ toast('Set monthly salary first'); return; }
+  if(!confirm('Pay '+fmt(amount)+' to '+u.name+' for '+sum.payableDays+' days?')) return;
+  S().salaryPayments=S().salaryPayments||[]; S().salaryPayments.unshift({id:BBCore.uid('sp'),userId,name:u.name,month,days:sum.payableDays,amount,at:new Date().toISOString()});
+  S().expenses.unshift({id:BBCore.uid('e'),date:todayStr(),category:'Salary',note:u.name+' salary '+month,amount});
+  log('Salary paid',u.name+' '+fmt(amount)); save('Salary paid ✓');
+}
+function recycleScreen(){
+  const items=S().recycleBin||[];
+  main.innerHTML=`<h2 class="page">♻️ Recycle Bin</h2><div class="card">${items.length?items.map(r=>`<div class="list-item"><span><strong>${r.type==='product'?'📦 '+esc(r.data.name):'🧾 Bill #'+esc(r.data.billNo)}</strong><br><span class="small muted">${new Date(r.at).toLocaleString('en-IN')}</span></span><span><button class="btn light small" onclick="BBApp.restoreRecycle('${r.id}')">Restore</button> <button class="btn danger small" onclick="BBApp.purgeRecycle('${r.id}')">Delete forever</button></span></div>`).join(''):'<p class="muted">Recycle bin is empty. Deleted products and bills come here first.</p>'}</div>`;
+}
+function restoreRecycle(id){
+  const r=(S().recycleBin||[]).find(x=>x.id===id); if(!r) return;
+  if(r.type==='product'){ S().products.push(r.data); }
+  if(r.type==='bill'){ const b=S().bills.find(x=>x.id===r.data.id); if(b){ b.deleted=false; b.lines.forEach(l=>{ const p=S().products.find(x=>x.id===l.productId); if(p) p.stock=Math.max(0,p.stock-l.qty); }); } }
+  S().recycleBin=S().recycleBin.filter(x=>x.id!==id); log('Restore from recycle bin',r.type); save('Restored ✓');
+}
+function purgeRecycle(id){ if(!confirm('Delete forever? This cannot be undone.')) return; S().recycleBin=S().recycleBin.filter(x=>x.id!==id); save('Deleted forever'); }
+function caPackScreen(){
+  const pack=BBCore.caPackCSVs(S());
+  main.innerHTML=`<h2 class="page">🧾 CA Pack</h2><div class="card"><p>All reports for your CA / accountant in one place. Download each file:</p>
+  ${Object.keys(pack).map(f=>`<div class="list-item"><span>📄 ${f}</span><button class="btn gold small" onclick="BBApp.downloadCa('${f}')">Download</button></div>`).join('')}
+  <p class="small muted">Sales register, purchases, stock, expenses and summary with GST total — ready to send to your CA on WhatsApp or email.</p></div>`;
+}
+function downloadCa(file){ const pack=BBCore.caPackCSVs(S()); downloadText(pack[file],file); }
+function inviteScreen(){
+  const link='https://bagbul696.github.io/Dokanly/';
+  const text=`Ami Dokanly app diye dokan chalai — billing, baki khata, stock, report sob ek app e, free! Tumi o try koro: ${link}`;
+  main.innerHTML=`<h2 class="page">🎁 Invite Shopkeepers</h2><div class="card"><p>Share Dokanly with other shopkeepers:</p>
+  <div class="card" style="background:#f4f8ff">${esc(text)}</div>
+  <p><button class="btn gold block" onclick="window.open('https://wa.me/?text=${encodeURIComponent(text)}','_blank')">Share on WhatsApp</button></p>
+  <p><button class="btn light block" onclick="BBApp.copyText('${link}')">Copy download link</button></p></div>`;
+}
+function copyText(txt){ if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('Copied ✓')); else toast(txt); }
+function shopsRegistry(){
+  try{ return JSON.parse(localStorage.getItem('dokanly_shops'))||[]; }catch(e){ return []; }
+}
+function registerLocalShop(){
+  const id=BBStore.currentShopId(); if(!id) return;
+  const list=shopsRegistry(); const name=S().settings.shopName||id;
+  const ex=list.find(x=>x.id===id); if(ex) ex.name=name; else list.push({id,name});
+  try{ localStorage.setItem('dokanly_shops',JSON.stringify(list)); }catch(e){}
+}
+function shopsScreen(){
+  registerLocalShop();
+  const list=shopsRegistry(); const cur=BBStore.currentShopId();
+  main.innerHTML=`<h2 class="page">🏪 My Shops</h2><div class="card">${list.map(sh=>`<div class="list-item"><span><strong>${esc(sh.name)}</strong>${sh.id===cur?' <span class="badge ok">Current</span>':''}<br><span class="small muted">${esc(sh.id)}</span></span>${sh.id!==cur?`<button class="btn gold small" onclick="BBApp.switchToShop('${sh.id}')">Switch</button>`:''}</div>`).join('')||'<p class="muted">No shops yet.</p>'}
+  <p><button class="btn light block" onclick="BBApp.addNewShop()">+ Add another shop</button></p>
+  <p class="small muted">Each shop has its own products, bills and baki — switch anytime.</p></div>`;
+}
+function switchToShop(id){
+  BBStore.switchShop(id); BBStore.setSession(null); toast('Shop switched — please login'); render();
+}
+function addNewShop(){
+  const name=prompt('New shop name'); if(!name) return;
+  const phone=prompt('Shop mobile number (10 digit)'); if(!phone||BBCore.cleanPhone(phone).length!==10){ toast('Valid mobile needed'); return; }
+  const id=BBCore.shopSlug(name,phone);
+  BBStore.switchShop(id); BBStore.setSession(null); authTab='signup'; toast('Create account for '+name); render();
+}
+function ownerPanel(){
+  if(!BBStore.isAppOwner()){ main.innerHTML=`<h2 class="page">👑 App Owner</h2><div class="card"><p>Owner only. This panel is for the Dokanly app owner.</p></div>`; return; }
+  main.innerHTML=`<h2 class="page">👑 App Owner Panel</h2><div class="card"><p class="small muted">All shops using Dokanly. Approve, block or give premium. Shop bills/data stay private to each shop.</p><div id="ownerShops">Loading shops…</div></div>
+  <div class="card"><h3>📢 Notice to all shops</h3><label>Notice text</label><input id="ownerNotice" placeholder="e.g. New update v1.2 is live!"><p><button class="btn gold" onclick="BBApp.sendNotice()">Send notice</button> <button class="btn light" onclick="BBApp.clearNotice()">Clear notice</button></p></div>`;
+  BBStore.listShopsMeta().then(list=>{
+    const el=document.getElementById('ownerShops'); if(!el) return;
+    const shops=list.filter(x=>x.shopId && x.shopId!=='_notice');
+    el.innerHTML=shops.length?shops.map(sh=>`<div class="list-item"><span><strong>${esc(sh.shopName||sh.shopId)}</strong> ${sh.premium?'<span class="badge ok">Premium</span>':''} ${sh.status==='blocked'?'<span class="badge bad">Blocked</span>':''}<br><span class="small muted">${esc(sh.ownerName||'')} · ${esc(sh.phone||'')} · ${esc(sh.ownerEmail||'')}</span></span><span>
+    ${sh.status==='blocked'?`<button class="btn gold small" onclick="BBApp.ownerSetStatus('${sh.shopId}','active')">Approve</button>`:`<button class="btn danger small" onclick="BBApp.ownerSetStatus('${sh.shopId}','blocked')">Block</button>`}
+    <button class="btn light small" onclick="BBApp.ownerSetPremium('${sh.shopId}',${sh.premium?'false':'true'})">${sh.premium?'Remove Premium':'Give Premium'}</button></span></div>`).join(''):'<p class="muted">No shops registered yet. Shops appear here after they create an account with internet.</p>';
+  }).catch(e=>{ const el=document.getElementById('ownerShops'); if(el) el.innerHTML='<p class="muted">Could not load shops. Check internet and Firebase rules for shops_meta (see setup guide).</p>'; });
+}
+async function ownerSetStatus(shopId,status){ try{ await BBStore.setShopMetaStatus(shopId,{status}); toast('Shop '+status); ownerPanel(); }catch(e){ toast(e.message); } }
+async function ownerSetPremium(shopId,val){ try{ await BBStore.setShopMetaStatus(shopId,{premium:val}); toast(val?'Premium given ✓':'Premium removed'); ownerPanel(); }catch(e){ toast(e.message); } }
+async function sendNotice(){ const t=document.getElementById('ownerNotice').value.trim(); try{ await BBStore.setGlobalNotice(t); toast('Notice sent ✓'); }catch(e){ toast(e.message); } }
+async function clearNotice(){ try{ await BBStore.setGlobalNotice(''); toast('Notice cleared'); }catch(e){ toast(e.message); } }
+function logoutApp(){ log('Logout',''); BBStore.setSession(null); BBStore.signOutFb(); BBStore.save(); render(); }
+async function shareBackup(){
+  const data=JSON.stringify(S(),null,2); const name='dokanly-backup-'+todayStr()+'.json';
+  try{
+    const file=new File([data],name,{type:'application/json'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Dokanly backup'}); return; }
+  }catch(e){}
+  downloadText(data,name); toast('Backup downloaded — save it to Google Drive from your files');
+}
+function resetStaffPassword(userId){
+  const u=S().users.find(x=>x.id===userId); if(!u) return;
+  const np=prompt('New password for '+u.name+' (6+ characters)'); if(!np||np.length<6){ toast('Password must be 6+ characters'); return; }
+  BBStore.sha256(np).then(h=>{ u.passHash=h; log('Staff password reset',u.name); save('Password reset ✓ — tell '+u.name+' the new password'); });
+}
+
 /* ---------- RENDER / INIT ---------- */
 function applyTheme(){ const th=S().settings.theme||{}; if(th.primary) document.documentElement.style.setProperty('--maroon',th.primary); if(th.accent) document.documentElement.style.setProperty('--gold',th.accent); }
 function render(){
   applyTheme();
   document.getElementById('brandShop').textContent=S().settings.shopName;
   document.getElementById('langBtn').textContent=(S().settings.lang==='bn'?'EN':'BN');
-  if(!BBStore.session || locked){ renderAuth(); return; }
+  if(!BBStore.session || locked || BBStore.blocked){ renderAuth(); return; }
+  registerLocalShop();
   document.getElementById('logoutBtn').style.display=''; document.getElementById('lockBtn').style.display=S().settings.pin?'':'none';
   renderNav();
-  ({dashboard,billing,products,baki,bills,more,account,tools,purchases,expenses,reports,settings,users,activity,backup,admin:adminPanel,store:onlineStore,extensions:extensionsScreen,help}[route]||dashboard)();
+  ({dashboard,billing,products,baki,bills,more,account,tools,purchases,expenses,reports,settings,users,activity,backup,admin:adminPanel,store:onlineStore,extensions:extensionsScreen,help,owner:ownerPanel,recycle:recycleScreen,capack:caPackScreen,invite:inviteScreen,sizecolour:sizeColourScreen,dayclose:dayCloseScreen,supplierOrder:supplierOrderScreen,coupons:couponsScreen,attendance:attendanceScreen,shops:shopsScreen}[route]||dashboard)();
 }
 document.getElementById('langBtn').onclick=()=>{ S().settings.lang=(S().settings.lang==='bn'?'en':'bn'); BBStore.save(); render(); };
-document.getElementById('logoutBtn').onclick=()=>{ log('Logout',''); BBStore.setSession(null); BBStore.save(); render(); };
+document.getElementById('logoutBtn').onclick=()=>logoutApp();
 document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=true; render(); } };
-BBStore.initFirebase(()=>{ checkGoogleRedirect(); const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
+BBStore.initFirebase(()=>{ checkGoogleRedirect(); render(); }, ()=>{ BBStore.getGlobalNotice().then(n=>{ window._notice=n; }).catch(()=>{}); render(); });
 render();
 
-window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,copyDonateLink,openUpiDonate,copyCryptoWallet,importContacts,contactsFile,confirmImportContacts,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
+window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,setAuthTab,togglePass,forgotPassword,sendResetLink,completeGoogleShop,logout:logoutApp,hideSetup,photoPicked,voiceBill,voiceBillText,applyCouponCode,saveCoupon,toggleCoupon,deleteCoupon,sendSupplierOrder,saveDayClose,whatsappSummary,createEmi,payEmi,markAtt,paySalary,restoreRecycle,purgeRecycle,downloadCa,copyText,switchToShop,addNewShop,ownerSetStatus,ownerSetPremium,sendNotice,clearNotice,shareBackup,resetStaffPassword,copyDonateLink,openUpiDonate,copyCryptoWallet,importContacts,contactsFile,confirmImportContacts,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
