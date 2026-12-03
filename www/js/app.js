@@ -709,7 +709,7 @@ function render(){
 document.getElementById('langBtn').onclick=()=>{ S().settings.lang=(S().settings.lang==='bn'?'en':'bn'); BBStore.save(); render(); };
 document.getElementById('logoutBtn').onclick=()=>{ log('Logout',''); BBStore.setSession(null); BBStore.save(); render(); };
 document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=true; render(); } };
-BBStore.initFirebase(()=>render());
+BBStore.initFirebase(()=>{ const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
 render();
 
 window.BBApp={go,closeModal,setup,login,googleLogin,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
