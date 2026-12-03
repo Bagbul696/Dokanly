@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const APP_VERSION='1.0.1';
+try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
 let route='dashboard', cart=[], coinRedeem=0, cartCustomer={name:'',phone:''}, discount={type:'amt',value:0}, payMode='cash', splitPay={cash:0,upi:0,card:0,due:0}, editingProduct=null, reportRange={from:'',to:''}, importData=null, locked=false;
