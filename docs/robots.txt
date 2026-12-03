@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bagbul696.github.io/Dokanly/sitemap.xml
