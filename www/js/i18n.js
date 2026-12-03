@@ -2,8 +2,8 @@
 window.BBI18N = {
   bn: {
     appName:'Dokanly', dashboard:'ড্যাশবোর্ড', billing:'বিলিং', sale:'বিক্রি', products:'ইনভেন্টরি', baki:'বাকি খাতা', more:'আরও',
-    purchases:'ক্রয়', expenses:'খরচ', reports:'রিপোর্ট', bills:'বিলসমূহ', settings:'সেটিংস', users:'ব্যবহারকারী', activity:'কার্যকলাপ', backup:'ব্যাকআপ',
-    todaySales:'আজকের বিক্রি', todayProfit:'আজকের লাভ', cashInHand:'হাতে নগদ', totalDue:'মোট বাকি', lowStock:'কম মজুদ', stockValue:'মজুদের মূল্য',
+    purchases:'ক্রয়', expenses:'খরচ', reports:'রিপোর্ট', bills:'ইতিহাস', settings:'সেটিংস', users:'ব্যবহারকারী', activity:'কার্যকলাপ', backup:'ব্যাকআপ',
+    todaySales:'আজকের বিক্রি', todaysSale:"আজকের বিক্রি", profit:'লাভ', toCollect:'পাওনা', items:'টি পণ্য', thisMonth:'এই মাস', newBill:'নতুন বিল', purchase:'কেনাকাটা', addItem:'পণ্য যোগ', getPayment:'টাকা নিন', todayGlance:'আজ এক নজরে', history:'ইতিহাস', cash:'নগদ', upi:'UPI', due:'বাকি', noBillsToday:'আজ এখনো কোনো বিল হয়নি। শুরু করতে নতুন বিল চাপুন।', seeAll:'সব দেখুন', home:'হোম', billsCount:'বিল', allOptions:'সব অপশন', todayProfit:'আজকের লাভ', cashInHand:'হাতে নগদ', totalDue:'মোট বাকি', lowStock:'কম মজুদ', stockValue:'মজুদের মূল্য',
     searchProduct:'পণ্য খুঁজুন (নাম / বারকোড)', scan:'স্ক্যান', voice:'ভয়েস', addProduct:'পণ্য যোগ করুন', importExcel:'Excel থেকে আমদানি', exportExcel:'Excel রপ্তানি',
     template:'Excel টেমপ্লেট ডাউনলোড', categories:'ক্যাটাগরি', save:'সংরক্ষণ', close:'বন্ধ করুন', cancel:'বাতিল', print:'প্রিন্ট', share:'শেয়ার', delete:'মুছুন', edit:'সম্পাদনা',
     customerName:'ক্রেতার নাম', customerPhone:'মোবাইল নম্বর', qty:'পরিমাণ', price:'দাম', discount:'ছাড়', total:'মোট', grandTotal:'সর্বমোট', gst:'GST',
@@ -25,8 +25,8 @@ window.BBI18N = {
   },
   en: {
     appName:'Dokanly', dashboard:'Dashboard', billing:'Billing', sale:'Sale', products:'Inventory', baki:'Baki Khata', more:'More',
-    purchases:'Purchases', expenses:'Expenses', reports:'Reports', bills:'Bills', settings:'Settings', users:'Users', activity:'Activity Log', backup:'Backup',
-    todaySales:"Today's Sales", todayProfit:"Today's Profit", cashInHand:'Cash in Hand', totalDue:'Total Due', lowStock:'Low Stock', stockValue:'Stock Value',
+    purchases:'Purchases', expenses:'Expenses', reports:'Reports', bills:'History', settings:'Settings', users:'Users', activity:'Activity Log', backup:'Backup',
+    todaySales:"Today's Sales", todaysSale:"Today's sale", profit:'Profit', toCollect:'To collect', items:'items', thisMonth:'This month', newBill:'New Bill', purchase:'Purchase', addItem:'Add Item', getPayment:'Get Payment', todayGlance:'Today at a glance', history:'History', cash:'Cash', upi:'UPI', due:'Due', noBillsToday:'No bills yet today. Tap New Bill to start.', seeAll:'See all', home:'Home', billsCount:'Bills', allOptions:'All Options', todayProfit:"Today's Profit", cashInHand:'Cash in Hand', totalDue:'Total Due', lowStock:'Low Stock', stockValue:'Stock Value',
     searchProduct:'Search product (name / barcode)', scan:'Scan', voice:'Voice', addProduct:'Add Product', importExcel:'Import from Excel', exportExcel:'Export to Excel',
     template:'Download Excel Template', categories:'Categories', save:'Save', close:'Close', cancel:'Cancel', print:'Print', share:'Share', delete:'Delete', edit:'Edit',
     customerName:'Customer Name', customerPhone:'Mobile Number', qty:'Qty', price:'Price', discount:'Discount', total:'Total', grandTotal:'Grand Total', gst:'GST',
