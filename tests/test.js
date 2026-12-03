@@ -99,5 +99,45 @@ test('contacts import: vCard and CSV parsing',()=>{
   const c=Core.parseContacts(csv);
   assert.strictEqual(c.length,1); assert.strictEqual(c[0].phone,'9000011111');
 });
+test('voice bill: parses qty, product and price',()=>{
+  const products=[{name:'Cotton Saree',sellPrice:499},{name:'Mens Kurta',sellPrice:650}];
+  const r=Core.parseVoiceBill('2 ta cotton saree 450 taka',products);
+  assert.strictEqual(r.product.name,'Cotton Saree'); assert.strictEqual(r.qty,2); assert.strictEqual(r.price,450);
+  const r2=Core.parseVoiceBill('mens kurta',products);
+  assert.strictEqual(r2.product.name,'Mens Kurta'); assert.strictEqual(r2.price,650);
+});
+test('EMI schedule sums to total and status works',()=>{
+  const s=Core.emiSchedule(1000,3,'2026-01-01');
+  assert.strictEqual(s.length,3); assert.ok(Math.abs(s.reduce((a,x)=>a+x.amount,0)-1000)<0.01);
+  s[0].paid=true;
+  const st=Core.emiStatus({total:1000,schedule:s});
+  assert.ok(Math.abs(st.remaining-(1000-s[0].amount))<0.01); assert.strictEqual(st.done,false);
+});
+test('coupon: percent with cap, min bill and expiry',()=>{
+  assert.strictEqual(Core.applyCoupon({type:'pct',value:10,maxOff:100},2000).amount,100);
+  assert.strictEqual(Core.applyCoupon({type:'amt',value:50,minBill:500},300).amount,0);
+  assert.strictEqual(Core.applyCoupon({type:'amt',value:50,expiry:'2020-01-01'},300).amount,0);
+  assert.strictEqual(Core.findCoupon([{code:'EID10'}],'eid10').code,'EID10');
+});
+test('day close: cash in/out for the day',()=>{
+  const today=new Date().toISOString().slice(0,10);
+  const state={bills:[{createdAt:today+'T10:00:00',grandTotal:500,dueAmount:100,payments:[{mode:'cash',amount:400}]}],expenses:[{date:today,amount:50}],purchases:[{createdAt:today+'T09:00:00',paid:200}],customers:[{history:[{type:'payment',mode:'cash',amount:100,at:today+'T11:00:00'}]}]};
+  const d=Core.dayCloseCalc(state,today);
+  assert.strictEqual(d.cashIn,500); assert.strictEqual(d.cashOut,250); assert.strictEqual(d.expectedCash,250); assert.strictEqual(d.dueGiven,100);
+});
+test('size/colour stock grouping + low rows',()=>{
+  const r=Core.sizeColourStock([{id:'1',name:'Kurta',size:'L',colour:'White',stock:3},{id:'2',name:'Kurta',size:'M',colour:'White',stock:20}]);
+  assert.strictEqual(r.bySize.L,3); assert.strictEqual(r.byColour.White,23); assert.strictEqual(r.lowRows.length,1);
+});
+test('supplier order text + CA pack CSVs + attendance',()=>{
+  assert.ok(Core.supplierOrderText([{name:'Saree',orderQty:10}],'BAGBUL BASTRALAY').includes('Saree'));
+  const pack=Core.caPackCSVs({bills:[{billNo:1,createdAt:'2026-12-03',grandTotal:500,gstTotal:25,payments:[{mode:'cash',amount:500}]}],purchases:[],products:[],expenses:[],customers:[]});
+  assert.ok(pack['sales-register.csv'].includes('500')); assert.ok(pack['summary.csv'].includes('Total GST collected'));
+  const a=Core.attendanceSummary({'2026-12-01':{u1:'present'},'2026-12-02':{u1:'half'}},'u1','2026-12');
+  assert.strictEqual(a.payableDays,1.5);
+});
+test('shop slug from name + phone',()=>{
+  assert.strictEqual(Core.shopSlug('BAGBUL BASTRALAY','9734984453'),'bagbul-bastralay-4453');
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);
