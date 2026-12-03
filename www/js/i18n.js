@@ -1,7 +1,7 @@
 /* BAGBUL BASTRALAY — Bangla (default) / English strings */
 window.BBI18N = {
   bn: {
-    appName:'Dokanly', dashboard:'ড্যাশবোর্ড', billing:'বিলিং', sale:'বিক্রি', products:'পণ্য', baki:'বাকি খাতা', more:'আরও',
+    appName:'Dokanly', dashboard:'ড্যাশবোর্ড', billing:'বিলিং', sale:'বিক্রি', products:'ইনভেন্টরি', baki:'বাকি খাতা', more:'আরও',
     purchases:'ক্রয়', expenses:'খরচ', reports:'রিপোর্ট', bills:'বিলসমূহ', settings:'সেটিংস', users:'ব্যবহারকারী', activity:'কার্যকলাপ', backup:'ব্যাকআপ',
     todaySales:'আজকের বিক্রি', todayProfit:'আজকের লাভ', cashInHand:'হাতে নগদ', totalDue:'মোট বাকি', lowStock:'কম মজুদ', stockValue:'মজুদের মূল্য',
     searchProduct:'পণ্য খুঁজুন (নাম / বারকোড)', scan:'স্ক্যান', voice:'ভয়েস', addProduct:'পণ্য যোগ করুন', importExcel:'Excel থেকে আমদানি', exportExcel:'Excel রপ্তানি',
@@ -24,7 +24,7 @@ window.BBI18N = {
     dueReminder:(name,amt,shop)=>`আসসালামু আলাইকুম ${name}, ${shop} থেকে বলছি। আপনার বাকি আছে ₹${amt}। সুবিধামতো পরিশোধ করলে কৃতজ্ঞ থাকব। ধন্যবাদ!`
   },
   en: {
-    appName:'Dokanly', dashboard:'Dashboard', billing:'Billing', sale:'Sale', products:'Products', baki:'Baki Khata', more:'More',
+    appName:'Dokanly', dashboard:'Dashboard', billing:'Billing', sale:'Sale', products:'Inventory', baki:'Baki Khata', more:'More',
     purchases:'Purchases', expenses:'Expenses', reports:'Reports', bills:'Bills', settings:'Settings', users:'Users', activity:'Activity Log', backup:'Backup',
     todaySales:"Today's Sales", todayProfit:"Today's Profit", cashInHand:'Cash in Hand', totalDue:'Total Due', lowStock:'Low Stock', stockValue:'Stock Value',
     searchProduct:'Search product (name / barcode)', scan:'Scan', voice:'Voice', addProduct:'Add Product', importExcel:'Import from Excel', exportExcel:'Export to Excel',
