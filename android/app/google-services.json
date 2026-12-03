@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "817852797907",
+    "project_id": "dokanly-f7616",
+    "storage_bucket": "dokanly-f7616.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:817852797907:android:8fe13ef05484c2d7efd526",
+        "android_client_info": {
+          "package_name": "com.bagbulbastralay.dokanly"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "817852797907-o3hsngbajj0r2kt68p302sd6d8i7uub5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.bagbulbastralay.dokanly",
+            "certificate_hash": "d9e865131ec4cfe4a2217da08b6b1d93f4639506"
+          }
+        },
+        {
+          "client_id": "817852797907-1dkdi3epaalhb2ogjk055gi366n1rio4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDHcQxRr0E-ZLJgf9htemdiuErPlAVGNNM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "817852797907-1dkdi3epaalhb2ogjk055gi366n1rio4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,7 +1,7 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.1.1';
 try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');

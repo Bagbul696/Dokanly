@@ -160,7 +160,18 @@ async function googleSignIn(){
   needFb();
   const provider=new firebase.auth.GoogleAuthProvider();
   const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-  if(native){ await firebase.auth().signInWithRedirect(provider); throw new Error('Google login page opened. Complete login and return to Dokanly.'); }
+  if(native){
+    const FA=window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+    if(FA && FA.signInWithGoogle){
+      const res=await FA.signInWithGoogle();
+      const idToken=res && res.credential && res.credential.idToken;
+      if(!idToken) throw new Error('Google sign-in cancelled');
+      const cred=firebase.auth.GoogleAuthProvider.credential(idToken);
+      const userCred=await firebase.auth().signInWithCredential(cred);
+      return userCred.user;
+    }
+    throw new Error('Google login is being fixed in the next update. Please use Mobile + Password login for now — everything works the same.');
+  }
   try{ const res=await firebase.auth().signInWithPopup(provider); return res.user; }
   catch(e){
     if(e && (e.code==='auth/popup-blocked' || e.code==='auth/operation-not-supported-in-this-environment')){ await firebase.auth().signInWithRedirect(provider); throw new Error('Google login page opened. Complete login and return to Dokanly.'); }

@@ -1,5 +1,5 @@
 {
-  "apkUrl": "https://github.com/Bagbul696/Dokanly/releases/download/v1.1.0/app-debug.apk",
-  "notes": "User Management inside Admin Panel; Account has Admin, Tools, Settings",
-  "version": "1.1.0"
+  "apkUrl": "https://github.com/Bagbul696/Dokanly/releases/download/v1.1.1/app-debug.apk",
+  "notes": "Google login fixed for Android app (native sign-in)",
+  "version": "1.1.1"
 }
