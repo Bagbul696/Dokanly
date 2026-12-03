@@ -1,7 +1,7 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.0.1';
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
 let route='dashboard', cart=[], coinRedeem=0, cartCustomer={name:'',phone:''}, discount={type:'amt',value:0}, payMode='cash', splitPay={cash:0,upi:0,card:0,due:0}, editingProduct=null, reportRange={from:'',to:''}, importData=null, locked=false;
@@ -33,6 +33,14 @@ function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=> r==='sale'
 function go(r){ route=r; render(); window.scrollTo(0,0); }
 
 /* ---------- AUTH / PIN ---------- */
+function authOptionsHTML(t,setupMode){
+  return `<div class="auth-divider"><span>${t.otherLogin}</span></div>
+  <p><button class="btn light block" onclick="BBApp.googleLogin()">G&nbsp; ${t.googleLogin}</button></p>
+  <label>${t.email}</label><input id="emEmail" type="email" autocomplete="email" placeholder="you@example.com">
+  <label>${t.password}</label><input id="emPass" type="password" autocomplete="current-password">
+  <p><button class="btn block" onclick="BBApp.emailLogin()">${setupMode?t.createEmailAccount:t.emailLogin}</button></p>
+  <p class="small muted">${BBStore.firebaseReady?'Firebase connected — Google & Email login ready.':'Local mode — add Firebase config for Google/Email sign-in & sync (see setup guide).'}</p>`;
+}
 function renderAuth(){
   nav.innerHTML=''; document.getElementById('logoutBtn').style.display='none'; document.getElementById('lockBtn').style.display='none';
   const t=T(), s=S();
@@ -42,19 +50,21 @@ function renderAuth(){
   }
   if(!s.users.length){
     main.innerHTML=`<div class="auth-wrap card"><h2 class="page">${t.setupTitle}</h2><p>${t.setupText}</p>
+    <p class="small muted"><strong>${t.mobileLogin}</strong></p>
     <label>${t.name}</label><input id="suName" placeholder="Bagbul Mondal">
     <label>${t.mobile}</label><input id="suMobile" inputmode="tel" value="${esc(s.settings.phone)}">
     <label>${t.password}</label><input id="suPass" type="password">
     <label>${t.shopName}</label><input id="suShop" value="${esc(s.settings.shopName)}">
-    <p><button class="btn gold block" onclick="BBApp.setup()">${t.createAccount}</button></p></div>`;
+    <p><button class="btn gold block" onclick="BBApp.setup()">${t.createAccount}</button></p>
+    ${authOptionsHTML(t,true)}</div>`;
     return;
   }
   main.innerHTML=`<div class="auth-wrap card"><h2 class="page">${t.login} — Dokanly</h2>
+  <p class="small muted"><strong>${t.mobileLogin}</strong></p>
   <label>${t.mobile}</label><input id="liMobile" inputmode="tel">
   <label>${t.password}</label><input id="liPass" type="password">
   <p><button class="btn block" onclick="BBApp.login()">${t.login}</button></p>
-  <p><button class="btn light block" onclick="BBApp.googleLogin()">G&nbsp; ${t.googleLogin}</button></p>
-  <p class="small muted">${BBStore.firebaseReady?'Firebase connected':'Local mode — add Firebase config for Google sign-in & sync (see setup guide).'}</p></div>`;
+  ${authOptionsHTML(t,false)}</div>`;
 }
 async function setup(){
   const name=document.getElementById('suName').value.trim(), mobile=document.getElementById('suMobile').value.trim(), pass=document.getElementById('suPass').value, shop=document.getElementById('suShop').value.trim();
@@ -70,11 +80,39 @@ async function login(){
   if(!u){ toast('Wrong mobile or password'); return; }
   BBStore.setSession({id:u.id,name:u.name,role:u.role}); log('Login',u.name); BBStore.save(); render();
 }
+function completeExternalLogin(fbUser,provider){
+  const email=(fbUser&&fbUser.email)||'';
+  if(!email){ toast('Login email not found'); return; }
+  let u=S().users.find(x=>x.googleEmail===email || x.email===email);
+  if(!u){
+    if(S().users.length && provider==='email'){ toast('This email is not added yet. Ask the owner to add you in Users.'); return; }
+    u={id:BBCore.uid('u'),name:fbUser.displayName||email,mobile:'',email,passHash:'',role:S().users.length?'staff':'owner'};
+    if(provider==='google') u.googleEmail=email;
+    S().users.push(u);
+  }else{
+    if(provider==='google') u.googleEmail=email; else u.email=email;
+    if(!u.name) u.name=fbUser.displayName||email;
+  }
+  const shopEl=document.getElementById('suShop'), mobEl=document.getElementById('suMobile');
+  if(shopEl && shopEl.value.trim()) S().settings.shopName=shopEl.value.trim();
+  if(mobEl && mobEl.value.trim()){ S().settings.phone=mobEl.value.trim(); if(!u.mobile) u.mobile=mobEl.value.trim(); }
+  BBStore.setSession({id:u.id,name:u.name,role:u.role}); log(provider==='google'?'Google login':'Email login',u.name); BBStore.save(); render();
+}
 async function googleLogin(){
-  try{ const gu=await BBStore.googleSignIn(); let u=S().users.find(x=>x.googleEmail===gu.email);
-    if(!u){ u={id:BBCore.uid('u'),name:gu.displayName||gu.email,mobile:'',googleEmail:gu.email,passHash:'',role:S().users.length?'staff':'owner'}; S().users.push(u); }
-    BBStore.setSession({id:u.id,name:u.name,role:u.role}); log('Google login',u.name); BBStore.save(); render();
-  }catch(e){ toast(e.message||'Google sign-in failed'); }
+  try{ let gu=await BBStore.googleRedirectResult(); if(!gu) gu=await BBStore.googleSignIn(); completeExternalLogin(gu,'google'); }
+  catch(e){ toast(e.message||'Google sign-in failed'); }
+}
+async function emailLogin(){
+  try{
+    const email=(document.getElementById('emEmail').value||'').trim(), pass=document.getElementById('emPass').value||'';
+    if(!email||!pass){ toast('Email and password are required'); return; }
+    const eu=await BBStore.emailSignIn(email,pass,!S().users.length);
+    completeExternalLogin(eu,'email');
+  }catch(e){ toast(e.message||'Email sign-in failed'); }
+}
+async function checkGoogleRedirect(){
+  if(BBStore.session) return;
+  try{ const gu=await BBStore.googleRedirectResult(); if(gu) completeExternalLogin(gu,'google'); }catch(e){}
 }
 function pinKey(k){
   if(k==='⌫') window._pin=(window._pin||'').slice(0,-1); else if(k!=='') window._pin=(window._pin||'')+k;
@@ -881,8 +919,8 @@ function render(){
 document.getElementById('langBtn').onclick=()=>{ S().settings.lang=(S().settings.lang==='bn'?'en':'bn'); BBStore.save(); render(); };
 document.getElementById('logoutBtn').onclick=()=>{ log('Logout',''); BBStore.setSession(null); BBStore.save(); render(); };
 document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=true; render(); } };
-BBStore.initFirebase(()=>{ const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
+BBStore.initFirebase(()=>{ checkGoogleRedirect(); const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
 render();
 
-window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
+window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
