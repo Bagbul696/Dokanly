@@ -1,1 +1,5 @@
-{"version":"1.0.0","apkUrl":"","notes":"First release"}
+{
+  "version": "1.0.1",
+  "apkUrl": "https://github.com/Bagbul696/Dokanly/releases/download/v1.0.1/app-debug.apk",
+  "notes": "Added Google and Email login options on First Setup and Login screens"
+}
