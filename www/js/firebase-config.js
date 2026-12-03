@@ -11,11 +11,12 @@
    in real time.
    ============================================================ */
 window.DOKANLY_FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT",
-  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID",
+  apiKey: "AIzaSyBIgy1Vf6AoJVkj6iJS5Y7gTN2gf-6eUMM",
+  authDomain: "dokanly-f7616.firebaseapp.com",
+  projectId: "dokanly-f7616",
+  storageBucket: "dokanly-f7616.firebasestorage.app",
+  messagingSenderId: "817852797907",
+  appId: "1:817852797907:web:d0280d22a9258cc5efd526",
+  measurementId: "G-ZLT9LK4VT1",
   shopId: "bagbul-bastralay"
 };
