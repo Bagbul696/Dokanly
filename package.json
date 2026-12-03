@@ -8,7 +8,8 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node tests/test.js"
+    "test": "node tests/test.js",
+    "postinstall": "patch-package"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +20,8 @@
     "@capacitor/cli": "^9.0.0",
     "@capacitor/core": "^9.0.0",
     "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "patch-package": "^8.0.1"
   }
 }
