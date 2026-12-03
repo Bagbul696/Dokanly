@@ -1,7 +1,7 @@
 /* BAGBUL BASTRALAY — Bangla (default) / English strings */
 window.BBI18N = {
   bn: {
-    appName:'Dokanly', dashboard:'ড্যাশবোর্ড', billing:'বিলিং', sale:'বিক্রি', products:'ইনভেন্টরি', baki:'বাকি খাতা', more:'আরও',
+    appName:'Dokanly', dashboard:'হোম', billing:'বিলিং', sale:'বিক্রি', products:'ইনভেন্টরি', baki:'বাকি খাতা', more:'আরও',
     purchases:'ক্রয়', expenses:'খরচ', reports:'রিপোর্ট', bills:'ইতিহাস', settings:'সেটিংস', users:'ব্যবহারকারী', activity:'কার্যকলাপ', backup:'ব্যাকআপ',
     todaySales:'আজকের বিক্রি', todaysSale:"আজকের বিক্রি", profit:'লাভ', toCollect:'পাওনা', items:'টি পণ্য', thisMonth:'এই মাস', newBill:'নতুন বিল', purchase:'কেনাকাটা', addItem:'পণ্য যোগ', getPayment:'টাকা নিন', todayGlance:'আজ এক নজরে', history:'ইতিহাস', cash:'নগদ', upi:'UPI', due:'বাকি', noBillsToday:'আজ এখনো কোনো বিল হয়নি। শুরু করতে নতুন বিল চাপুন।', seeAll:'সব দেখুন', home:'হোম', billsCount:'বিল', allOptions:'সব অপশন', todayProfit:'আজকের লাভ', cashInHand:'হাতে নগদ', totalDue:'মোট বাকি', lowStock:'কম মজুদ', stockValue:'মজুদের মূল্য',
     searchProduct:'পণ্য খুঁজুন (নাম / বারকোড)', scan:'স্ক্যান', voice:'ভয়েস', addProduct:'পণ্য যোগ করুন', importExcel:'Excel থেকে আমদানি', exportExcel:'Excel রপ্তানি',
@@ -15,7 +15,7 @@ window.BBI18N = {
     suppliers:'সরবরাহকারী', addPurchase:'ক্রয় যোগ করুন', addExpense:'খরচ যোগ করুন', amount:'পরিমাণ', note:'নোট', reason:'কারণ',
     from:'থেকে', to:'পর্যন্ত', today:'আজ', week:'সপ্তাহ', month:'মাস', custom:'কাস্টম', topSelling:'সবচেয়ে বেশি বিক্রি', slowSelling:'কম বিক্রি', exportPdf:'PDF রপ্তানি',
     shopName:'দোকানের নাম', phone:'ফোন', address:'ঠিকানা', upiId:'UPI ID', gstin:'GST নম্বর', billFooter:'বিলের নিচের লেখা', logo:'লোগো', pinLock:'PIN লক', setPin:'PIN সেট করুন',
-    login:'লগইন', logout:'লগআউট', password:'পাসওয়ার্ড', mobile:'মোবাইল নম্বর', googleLogin:'Google দিয়ে লগইন', owner:'মালিক', staff:'কর্মচারী', role:'ভূমিকা',
+    login:'লগইন', logout:'লগআউট', password:'পাসওয়ার্ড', mobile:'মোবাইল নম্বর', googleLogin:'Google দিয়ে লগইন', owner:'মালিক', staff:'কর্মচারী', role:'ভূমিকা', otherLogin:'অন্য লগইন অপশন', email:'ইমেইল', emailLogin:'ইমেইল দিয়ে লগইন', createEmailAccount:'ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করুন', mobileLogin:'মোবাইল + পাসওয়ার্ড',
     setupTitle:'প্রথম সেটআপ', setupText:'মালিকের অ্যাকাউন্ট তৈরি করুন। পণ্যের তালিকা খালি থাকবে — আপনি নিজের পণ্য যোগ করবেন।', createAccount:'অ্যাকাউন্ট তৈরি করুন',
     searchSale:'বিল / IMEI / ফোন দিয়ে খুঁজুন', returns:'ফেরত / বদলি', returnBill:'ফেরত নিন', exchange:'বদলি করুন',
     preview:'প্রিভিউ', importNow:'আমদানি করুন', duplicateAction:'ডুপ্লিকেট হলে', skip:'বাদ দিন', updateStock:'মজুদ যোগ করুন', replace:'বদলে দিন', errors:'ভুল',
@@ -24,7 +24,7 @@ window.BBI18N = {
     dueReminder:(name,amt,shop)=>`আসসালামু আলাইকুম ${name}, ${shop} থেকে বলছি। আপনার বাকি আছে ₹${amt}। সুবিধামতো পরিশোধ করলে কৃতজ্ঞ থাকব। ধন্যবাদ!`
   },
   en: {
-    appName:'Dokanly', dashboard:'Dashboard', billing:'Billing', sale:'Sale', products:'Inventory', baki:'Baki Khata', more:'More',
+    appName:'Dokanly', dashboard:'Home', billing:'Billing', sale:'Sale', products:'Inventory', baki:'Baki Khata', more:'More',
     purchases:'Purchases', expenses:'Expenses', reports:'Reports', bills:'History', settings:'Settings', users:'Users', activity:'Activity Log', backup:'Backup',
     todaySales:"Today's Sales", todaysSale:"Today's sale", profit:'Profit', toCollect:'To collect', items:'items', thisMonth:'This month', newBill:'New Bill', purchase:'Purchase', addItem:'Add Item', getPayment:'Get Payment', todayGlance:'Today at a glance', history:'History', cash:'Cash', upi:'UPI', due:'Due', noBillsToday:'No bills yet today. Tap New Bill to start.', seeAll:'See all', home:'Home', billsCount:'Bills', allOptions:'All Options', todayProfit:"Today's Profit", cashInHand:'Cash in Hand', totalDue:'Total Due', lowStock:'Low Stock', stockValue:'Stock Value',
     searchProduct:'Search product (name / barcode)', scan:'Scan', voice:'Voice', addProduct:'Add Product', importExcel:'Import from Excel', exportExcel:'Export to Excel',
@@ -38,7 +38,7 @@ window.BBI18N = {
     suppliers:'Suppliers', addPurchase:'Add Purchase', addExpense:'Add Expense', amount:'Amount', note:'Note', reason:'Reason',
     from:'From', to:'To', today:'Today', week:'Week', month:'Month', custom:'Custom', topSelling:'Top Selling', slowSelling:'Slow Selling', exportPdf:'Export PDF',
     shopName:'Shop Name', phone:'Phone', address:'Address', upiId:'UPI ID', gstin:'GST Number', billFooter:'Bill Footer Text', logo:'Logo', pinLock:'PIN Lock', setPin:'Set PIN',
-    login:'Login', logout:'Logout', password:'Password', mobile:'Mobile Number', googleLogin:'Sign in with Google', owner:'Owner', staff:'Staff', role:'Role',
+    login:'Login', logout:'Logout', password:'Password', mobile:'Mobile Number', googleLogin:'Sign in with Google', owner:'Owner', staff:'Staff', role:'Role', otherLogin:'Other login options', email:'Email', emailLogin:'Login with Email', createEmailAccount:'Create account with Email', mobileLogin:'Mobile + Password',
     setupTitle:'First Setup', setupText:'Create the owner account. The product list starts empty — you will add your own products.', createAccount:'Create Account',
     searchSale:'Search by bill / IMEI / phone', returns:'Returns / Exchange', returnBill:'Take Return', exchange:'Exchange',
     preview:'Preview', importNow:'Import Now', duplicateAction:'For duplicates', skip:'Skip', updateStock:'Update Stock', replace:'Replace', errors:'Errors',
