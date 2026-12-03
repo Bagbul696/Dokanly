@@ -537,12 +537,12 @@ function printReport(){ const pa=document.getElementById('printArea'); pa.innerH
 function storeSettings(){ const s=S().settings; if(!s.store) s.store={enabled:true,title:s.shopName,tagline:'নতুন কালেকশন এসেছে! / New collection is here!',whatsapp:s.phone,deliveryCharge:60,freeAbove:999,cod:true,theme:'classic',announcement:'সারা ভারতে ডেলিভারি · Cash on Delivery available'}; return s.store; }
 
 const STORE_THEMES={
- classic:{name:'Classic Blue',desc:'Professional blue — best for every shop',head:'linear-gradient(135deg,#1557c7,#1d6ff2)',accent:'#f97316',bg:'#f4f8ff',card:'#ffffff',ink:'#1f2937',btn:'#1557c7',radius:'14px',font:'system-ui'},
- fashion:{name:'Fashion Pink',desc:'Pink & purple — saree, dress, beauty',head:'linear-gradient(135deg,#db2777,#9333ea)',accent:'#db2777',bg:'#fdf2f8',card:'#ffffff',ink:'#3b1030',btn:'#db2777',radius:'18px',font:'Georgia,serif'},
- minimal:{name:'Minimal White',desc:'Clean white — premium, simple look',head:'linear-gradient(135deg,#111827,#374151)',accent:'#111827',bg:'#ffffff',card:'#ffffff',ink:'#111827',btn:'#111827',radius:'6px',font:'system-ui'},
- luxury:{name:'Dark Luxury',desc:'Black & gold — premium, rich feel',head:'linear-gradient(135deg,#111111,#2a2118)',accent:'#c9a227',bg:'#141414',card:'#1f1f1f',ink:'#f5ead2',btn:'#c9a227',radius:'12px',font:'Georgia,serif'},
- fresh:{name:'Fresh Green',desc:'Green & fresh — grocery, daily needs',head:'linear-gradient(135deg,#047857,#10b981)',accent:'#f59e0b',bg:'#ecfdf5',card:'#ffffff',ink:'#123527',btn:'#059669',radius:'16px',font:'system-ui'},
- royal:{name:'Royal Maroon',desc:'Maroon & gold — traditional, festive',head:'linear-gradient(135deg,#6b1220,#8a1f31)',accent:'#c9a227',bg:'#fdf8f2',card:'#ffffff',ink:'#2b1a1a',btn:'#6b1220',radius:'14px',font:'Georgia,serif'}
+ classic:{layout:'grid',name:'Classic Blue',desc:'Professional blue — best for every shop',head:'linear-gradient(135deg,#1557c7,#1d6ff2)',accent:'#f97316',bg:'#f4f8ff',card:'#ffffff',ink:'#1f2937',btn:'#1557c7',radius:'14px',font:'system-ui'},
+ fashion:{layout:'hero',name:'Fashion Pink',desc:'Pink & purple — saree, dress, beauty',head:'linear-gradient(135deg,#db2777,#9333ea)',accent:'#db2777',bg:'#fdf2f8',card:'#ffffff',ink:'#3b1030',btn:'#db2777',radius:'18px',font:'Georgia,serif'},
+ minimal:{layout:'list',name:'Minimal White',desc:'Clean white — premium, simple look',head:'linear-gradient(135deg,#111827,#374151)',accent:'#111827',bg:'#ffffff',card:'#ffffff',ink:'#111827',btn:'#111827',radius:'6px',font:'system-ui'},
+ luxury:{layout:'luxury',name:'Dark Luxury',desc:'Black & gold — premium, rich feel',head:'linear-gradient(135deg,#111111,#2a2118)',accent:'#c9a227',bg:'#141414',card:'#1f1f1f',ink:'#f5ead2',btn:'#c9a227',radius:'12px',font:'Georgia,serif'},
+ fresh:{layout:'compact',name:'Fresh Green',desc:'Green & fresh — grocery, daily needs',head:'linear-gradient(135deg,#047857,#10b981)',accent:'#f59e0b',bg:'#ecfdf5',card:'#ffffff',ink:'#123527',btn:'#059669',radius:'16px',font:'system-ui'},
+ royal:{layout:'royal',name:'Royal Maroon',desc:'Maroon & gold — traditional, festive',head:'linear-gradient(135deg,#6b1220,#8a1f31)',accent:'#c9a227',bg:'#fdf8f2',card:'#ffffff',ink:'#2b1a1a',btn:'#6b1220',radius:'14px',font:'Georgia,serif'}
 };
 function pickTheme(k){ const st=storeSettings(); st.theme=k; log('Store theme',k); save('Theme: '+STORE_THEMES[k].name+' ✓'); }
 
@@ -613,7 +613,26 @@ dialog input,dialog textarea{width:100%;box-sizing:border-box;padding:11px;margi
 .section{display:none;max-width:1100px;margin:auto;padding:6px 16px}.section.on{display:block}
 .empty{text-align:center;color:#888;padding:26px 10px}
 .foot{text-align:center;color:#888;font-size:13px;padding:18px}
-</style></head><body>
+/* Theme layouts — each theme has its own style */
+body.lay-hero header{padding:44px 16px 34px}body.lay-hero header h1{font-size:34px}
+body.lay-hero .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+body.lay-hero .card{border-radius:22px;text-align:center}body.lay-hero .card .pimg{font-size:54px;background:linear-gradient(150deg,#fdf2f8,#fae8ff);border-radius:16px;padding:16px 0}
+body.lay-list .grid{grid-template-columns:1fr;max-width:760px}
+body.lay-list .card{display:flex;gap:14px;align-items:center;text-align:left;box-shadow:none;border:1px solid #e5e7eb}
+body.lay-list .card .pimg{font-size:40px;background:#f9fafb;border-radius:10px;padding:14px}
+body.lay-list .card .pinfo{flex:1}body.lay-list .card button{width:auto;padding:9px 18px}
+body.lay-luxury .card{border:1.5px solid #c9a227;background:linear-gradient(170deg,#222,#181410);text-align:center}
+body.lay-luxury .card .pimg{font-size:50px;padding:12px 0}body.lay-luxury header h1{letter-spacing:2px;text-transform:uppercase}
+body.lay-luxury .price{color:#e8c766}body.lay-luxury .bottomnav{background:#181410}body.lay-luxury .topbar{background:#1f1f1f}
+body.lay-compact .grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}
+body.lay-compact .card{padding:10px}body.lay-compact .card .pimg{font-size:30px}body.lay-compact .card h3{font-size:14px}
+body.lay-compact header{padding:14px 16px}body.lay-compact .chip{border-radius:10px}
+body.lay-royal header{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 12px,transparent 12px 24px),${'${TH.head}'}}
+body.lay-royal .card{border:3px double #c9a227;text-align:center}body.lay-royal .card .pimg{font-size:46px}
+body.lay-royal header h1{font-family:Georgia,serif}
+.pimg{font-size:38px;text-align:center}
+
+</style></head><body class="lay-${TH.layout}">
 <div class="ann" id="ann"></div>
 <header><h1 id="title"></h1><p id="tag"></p></header>
 <div class="topbar"><input id="q" placeholder="🔍 Search products / পণ্য খুঁজুন" oninput="render(this.value)"></div>
@@ -658,7 +677,7 @@ function cats(){const c=['All'];D.products.forEach(p=>{if(p.category&&!c.include
 function renderChips(){document.getElementById('chips').innerHTML=cats().map(c=>'<button class="chip '+(c===cat?'on':'')+'" onclick="setCat(\\''+c.replace(/'/g,'')+'\\')">'+c+'</button>').join('')}
 function setCat(c){cat=c;renderChips();render(document.getElementById('q').value)}
 function offPct(p){return p.mrp>p.price?Math.round((1-p.price/p.mrp)*100):0}
-function cardHTML(p,i){const off=offPct(p);return '<div class="card"><button class="heart '+(wish.includes(i)?'on':'')+'" onclick="toggleWish('+i+')">'+(wish.includes(i)?'❤️':'🤍')+'</button><div style="font-size:38px;text-align:center" onclick="detail('+i+')">👕</div><h3 onclick="detail('+i+')">'+p.name+'</h3><div>'+(p.size||'')+' '+(p.colour||'')+'</div>'+(off?'<span class="off">'+off+'% OFF</span> ':'')+'<div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<div class="coin">🪙 Earn +'+p.coins+' coins</div>':'')+'<button onclick="add('+i+')">Add to Cart</button></div>'}
+function cardHTML(p,i){const off=offPct(p);return '<div class="card"><button class="heart '+(wish.includes(i)?'on':'')+'" onclick="toggleWish('+i+')">'+(wish.includes(i)?'❤️':'🤍')+'</button><div class="pimg" onclick="detail('+i+')">👕</div><div class="pinfo"><h3 onclick="detail('+i+')">'+p.name+'</h3><div>'+(p.size||'')+' '+(p.colour||'')+'</div>'+(off?'<span class="off">'+off+'% OFF</span> ':'')+'<div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<div class="coin">🪙 Earn +'+p.coins+' coins</div>':'')+'<button onclick="add('+i+')">Add to Cart</button></div></div>'}
 function render(q){q=(q||'').toLowerCase();document.getElementById('grid').innerHTML=D.products.map((p,i)=>({p,i})).filter(x=>(cat==='All'||x.p.category===cat)&&(!q||(x.p.name+' '+x.p.category+' '+(x.p.colour||'')).toLowerCase().includes(q))).map(x=>cardHTML(x.p,x.i)).join('')||'<p class="empty">No products found.</p>'}
 function detail(i){const p=D.products[i];document.getElementById('dlgBody').innerHTML='<div style="font-size:56px;text-align:center">👕</div><h3>'+p.name+'</h3><p>'+(p.category||'')+' '+(p.size||'')+' '+(p.colour||'')+'</p><div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<p class="coin">🪙 Earn +'+p.coins+' coins on this item</p>':'')+'<p>Stock: '+(p.stock>0?'In stock ('+p.stock+')':'Out of stock')+'</p><button onclick="add('+i+');dlg.close()">Add to Cart</button><button class="ghost" onclick="toggleWish('+i+');dlg.close()">'+(wish.includes(i)?'Remove from Wishlist':'Add to Wishlist')+'</button>';dlg.showModal()}
 function toggleWish(i){wish=wish.includes(i)?wish.filter(x=>x!==i):wish.concat(i);localStorage.setItem('store_wish',JSON.stringify(wish));render(document.getElementById('q').value);renderAccount()}
