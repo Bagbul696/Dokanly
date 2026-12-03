@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dokanly — Free Shop Management App | Billing, Baki Khata, Stock & Online Store for BAGBUL BASTRALAY</title>
+<meta name="description" content="Dokanly is a free shop management app for small shops in India: fast billing (POS), baki khata (credit ledger), stock management, IMEI & warranty tracking, customer coins, Excel product import, and a Shopify-style online store website. Works on Android, mobile and computer web.">
+<meta name="keywords" content="dokanly, shop management app, billing app, baki khata app, khata book, stock management, POS billing, small shop app, West Bengal shop, BAGBUL BASTRALAY, online store, meesho seller app">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dokanly — Free Shop Management App">
+<meta property="og:description" content="Billing, baki khata, stock, customer coins and your own online store website — free for small shops. Download the Android app or use it on computer web.">
+<meta property="og:image" content="icon.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Dokanly — Free Shop Management App">
+<meta name="twitter:description" content="Fast billing, baki khata, stock management and an online store for your shop. Free Android APK + web app.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Dokanly","operatingSystem":"Android, Web","applicationCategory":"BusinessApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"description":"Free shop management app: billing, baki khata, stock, IMEI/warranty, customer coins, Excel import and online store website."}</script>
+<meta name="theme-color" content="#6b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="js/firebase-config.js"></script>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">D</span><div><strong id="brandName">Dokanly</strong><small id="brandShop">BAGBUL BASTRALAY</small></div></div>
+    <div class="top-actions">
+      <span id="syncBadge" class="sync-badge" title="Sync status">●</span>
+      <button class="btn ghost" id="langBtn">EN</button>
+      <button class="btn ghost" id="lockBtn">🔒</button>
+      <button class="btn ghost" id="logoutBtn">⏻</button>
+    </div>
+  </header>
+  <main id="main"></main>
+  <nav id="bottomnav"></nav>
+</div>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+<div id="printArea"></div>
+<script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/store.js"></script>
+<script src="js/extensions.js"></script>
+<script src="js/app.js"></script>
+<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+</body>
+</html>
