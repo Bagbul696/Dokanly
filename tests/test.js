@@ -9,7 +9,19 @@ function test(name,fn){ try{ fn(); console.log('PASS',name); passed++; }catch(e)
 /* --- Excel import with a real sample .xlsx file --- */
 const XLSX=require('xlsx');
 const samplePath=path.join(__dirname,'sample-products.xlsx');
-test('sample xlsx exists',()=>assert.ok(fs.existsSync(samplePath),'run: python3 tests/make-sample.py'));
+if(!fs.existsSync(samplePath)){ /* generate the sample (CI has no binary file) */
+  const headers=["Product Name","Category","Size","Colour","Barcode","IMEI/Serial","Buying Price","Selling Price","MRP","Stock Qty","Unit","Warranty (months)","GST %"];
+  const data=[headers,
+   ["Cotton Saree","Saree","","Red","8901001","",350,499,699,20,"pc",0,5],
+   ["Georgette Saree","Saree","","Purple","8901002","",280,399,599,15,"pc",0,5],
+   ["Mens Kurta","Kurta","L","White","8901003","",420,650,899,12,"pc",0,5],
+   ["No Price Item","Kurta","M","Blue","8901004","",200,"",399,5,"pc",0,5],
+   ["Duplicate Barcode Item","Saree","","Green","8901001","",300,450,599,8,"pc",0,5],
+   ["Auto Barcode Blouse","Blouse","32","Black","","",120,199,299,30,"pc",0,5],
+   ["Smart Watch","Electronics","","Black","8901007","IMEI123456789012",900,1499,1999,6,"pc",12,18]];
+  const ws=XLSX.utils.aoa_to_sheet(data); const wb2=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb2,ws,'Products'); XLSX.writeFile(wb2,samplePath);
+}
+test('sample xlsx exists',()=>assert.ok(fs.existsSync(samplePath),'sample generation failed'));
 const wb=XLSX.readFile(samplePath);
 const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
 const headers=Object.keys(rows[0]);
