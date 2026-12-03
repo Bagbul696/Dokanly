@@ -168,3 +168,12 @@ h1,h2{color:#7c2d12}
 .avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;display:grid;place-items:center;font-size:26px;font-weight:900;flex:0 0 auto}
 .menu-row{width:100%;display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 14px;margin:0 0 9px;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
 .menu-row.gold-row{background:linear-gradient(90deg,#fff7ed,#ffedd5);border-color:var(--gold);color:#7c2d12}
+
+/* v1.0.4 — 3-option bottom nav + Account big 3 options */
+#bottomnav button{font-size:13px;padding:10px 4px 9px}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+.big-opt{border:0;border-radius:16px;padding:20px 8px;color:#fff;font-weight:800;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.big-opt span{font-size:30px}
+.big-opt.gold{background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.big-opt.blue{background:linear-gradient(135deg,#2563eb,#1d4ed8)}
+.big-opt.green{background:linear-gradient(135deg,#059669,#047857)}
