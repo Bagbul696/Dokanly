@@ -3,7 +3,7 @@
 'use strict';
 const KEY='dokanly_state_v1';
 function defaultState(){ return {
-  settings:{ shopName:'BAGBUL BASTRALAY', phone:'9734984453', address:'', upiId:'', gstin:'', footer:'Thank you! Please visit again.', logo:'', pin:'', gstOn:true, lang:'en', lowStockAt:5, printSize:'80', lastBackup:'', coins:{enabled:true, perHundred:5, valuePerCoin:0.5, maxRedeemPct:50, minRedeem:20}, extensions:{}, customExtensions:[], theme:{primary:'#6b1220',accent:'#c9a227'}, updateUrl:'', donateUrl:'', donateUpiId:'' },
+  settings:{ shopName:'BAGBUL BASTRALAY', phone:'9734984453', address:'', upiId:'9734984453@upi', gstin:'', footer:'Thank you! Please visit again.', logo:'', pin:'', gstOn:true, lang:'en', lowStockAt:5, printSize:'80', lastBackup:'', coins:{enabled:true, perHundred:5, valuePerCoin:0.5, maxRedeemPct:50, minRedeem:20}, extensions:{}, customExtensions:[], theme:{primary:'#6b1220',accent:'#c9a227'}, updateUrl:'', donateUrl:'', donateUpiId:'9734984453@upi', cryptoWallet:'', cryptoNetwork:'USDT (TRC20)' },
   users:[], products:[], categories:[], customers:[], bills:[], purchases:[], suppliers:[], expenses:[], holds:[], activity:[],
   counters:{ bill:0 }, updatedAt:0
 };}
