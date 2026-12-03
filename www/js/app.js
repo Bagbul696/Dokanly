@@ -1,7 +1,7 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.0.2';
+const APP_VERSION='1.0.3';
 try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
@@ -27,10 +27,8 @@ function modal(html){
 function closeModal(){ document.getElementById('modalRoot').innerHTML=''; const s=document.getElementById('scanBox'); if(s&&window._scanner){ window._scanner.clear().catch(()=>{}); window._scanner=null; } }
 
 /* ---------- NAV ---------- */
-const NAV=[['dashboard','🏠','dashboard'],['products','📦','products'],['sale','+','sale'],['baki','📒','baki'],['bills','🕐','bills'],['more','☰','more']];
-function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=> r==='sale'
-  ? `<button class="sale-nav ${route==='billing'?'active':''}" onclick="BBApp.go('billing')"><span class="sale-plus">+</span>${T().sale}</button>`
-  : `<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
+const NAV=[['dashboard','🏠','home'],['products','📦','products'],['billing','🧾','sale'],['bills','🕐','bills'],['account','👤','account']];
+function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=>`<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
 function go(r){ route=r; render(); window.scrollTo(0,0); }
 
 /* ---------- AUTH / PIN ---------- */
@@ -135,6 +133,7 @@ function dashboard(){
     <button class="action-tile2 navy" onclick="BBApp.go('products');setTimeout(()=>BBApp.productForm(),50)"><span class="action-ic">+</span>${t.addItem}</button>
     <button class="action-tile2 green" onclick="BBApp.go('baki')"><span class="action-ic">₹</span>${t.getPayment}</button>
   </div>
+  <button class="baki-tile" onclick="BBApp.go('baki')"><span class="store-ic">📒</span><span><strong>${t.baki}</strong><small>${t.bakiTileSub}</small></span><span class="baki-amt">${fmt(totalDue)}<small>${s.customers.length} ${t.customers||'customers'}</small></span></button>
   <button class="store-tile" onclick="BBApp.go('store')"><span class="store-ic">🌐</span><span><strong>${t.onlineStore||'Online Store'}</strong><small>${t.storeTileSub||'Your shop website — share & take orders on WhatsApp'}</small></span><span class="store-arrow">›</span></button>
   <div class="sale-card">
     <div class="sale-label">${t.todaysSale}</div>
@@ -156,21 +155,8 @@ function dashboard(){
     </div>
     ${rep.bills.length?rep.bills.slice().reverse().slice(0,5).map(b=>`<div class="list-item"><span>#${b.billNo} · ${esc(b.customerName||'-')}</span><strong>${fmt(b.grandTotal)}</strong></div>`).join(''):`<p class="muted">${t.noBillsToday}</p>`}
   </div>
-  <div class="card"><h3>${t.allOptions}</h3><div class="options-grid">
-    <button onclick="BBApp.go('baki')"><span>📒</span>${t.baki}</button>
-    <button onclick="BBApp.go('reports')"><span>📊</span>${t.reports}</button>
-    <button onclick="BBApp.go('purchases')"><span>🚚</span>${t.purchases}</button>
-    <button onclick="BBApp.go('expenses')"><span>💸</span>${t.expenses}</button>
-    <button onclick="BBApp.go('store')"><span>🌐</span>${t.onlineStore||'Online Store'}</button>
-    <button onclick="BBApp.go('bills')"><span>🕐</span>${t.history}</button>
-    <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
-    ${ownerOnly()?`<button onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button>`:''}
-    <button onclick="BBApp.go('users')"><span>👥</span>${t.users}</button>
-    <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
-    <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
-    <button onclick="BBApp.go('activity')"><span>📋</span>${t.activity}</button>
-    <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
-  </div></div>
+  <div class="row"><button class="btn gold" onclick="BBApp.go('tools')">🧰 ${t.tools}</button><button class="btn light" onclick="BBApp.go('account')">👤 ${t.account}</button></div>
+  <p></p>
   ${low.length?`<div class="card low-card"><div class="glance-head"><h3>⚠️ ${t.lowStock}</h3><button class="link-btn" onclick="BBApp.go('products')">${t.seeAll} (${low.length}) ›</button></div>${low.slice(0,5).map(p=>`<div class="list-item"><span>${esc(p.name)} ${esc(p.size||'')} ${esc(p.colour||'')}</span><span class="badge bad">${p.stock} ${esc(p.unit)}</span></div>`).join('')}</div>`:''}`;
 }
 
@@ -489,9 +475,46 @@ function doReturn(id,exchange){
 /* ---------- BAKI KHATA ---------- */
 function baki(){
   const t=T(), s=S();
-  main.innerHTML=`<h2 class="page">${t.baki}</h2><div class="card"><button class="btn gold" onclick="BBApp.customerForm()">${t.addCustomer}</button>
+  const totalDue=s.customers.reduce((a,c)=>a+(c.due||0),0);
+  main.innerHTML=`<h2 class="page">${t.baki}</h2>
+  <div class="card"><div class="glance-grid"><div><span>${t.toCollect}</span><strong>${fmt(totalDue)}</strong></div><div><span>${t.customers}</span><strong>${s.customers.length}</strong></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn gold" onclick="BBApp.customerForm()">${t.addCustomer}</button><button class="btn ok" onclick="BBApp.importContacts()">📇 ${t.importContacts}</button></div>
+  <input type="file" id="contactsFile" accept=".vcf,.csv,.txt" style="display:none" onchange="BBApp.contactsFile(this)">
+  <p class="small muted">Phone contacts theke customer anle Baki Khata te jog hobe. Contact file (.vcf/.csv) o upload kora jabe.</p>
   <label>${t.search}</label><input class="big-search" oninput="BBApp.renderCustomers(this.value)"><div id="custList"></div></div>`;
   renderCustomers('');
+}
+let pendingContacts=[];
+async function importContacts(){
+  if(navigator.contacts && navigator.contacts.select){
+    try{
+      const picked=await navigator.contacts.select(['name','tel'],{multiple:true});
+      if(picked&&picked.length){ previewContacts(picked.map(c=>({name:(c.name||[])[0]||'',phone:BBCore.cleanPhone((c.tel||[])[0]||'')}))); return; }
+    }catch(e){ /* fall through to file picker */ }
+  }
+  const f=document.getElementById('contactsFile'); if(f) f.click();
+}
+function contactsFile(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{ previewContacts(BBCore.parseContacts(String(reader.result||''))); };
+  reader.readAsText(file);
+}
+function previewContacts(list){
+  pendingContacts=(list||[]).filter(c=>c.name||c.phone);
+  if(!pendingContacts.length){ toast('No contacts found in file'); return; }
+  const existing=new Set(S().customers.map(c=>BBCore.cleanPhone(c.phone)||BBCore.norm(c.name)));
+  const fresh=pendingContacts.filter(c=>!existing.has(c.phone||BBCore.norm(c.name)));
+  modal(`<h3>📇 ${T().importContacts}</h3><p><strong>${pendingContacts.length}</strong> contacts found · <strong>${fresh.length}</strong> new will be added to Baki Khata. Duplicates will be skipped.</p>
+  ${pendingContacts.slice(0,12).map(c=>`<div class="list-item"><span>${esc(c.name)}</span><span class="small muted">${esc(c.phone)}</span></div>`).join('')}
+  ${pendingContacts.length>12?`<p class="small muted">…and ${pendingContacts.length-12} more</p>`:''}
+  <p><button class="btn gold block" onclick="BBApp.confirmImportContacts()">Add ${fresh.length} customers</button></p>`);
+}
+function confirmImportContacts(){
+  const existing=new Set(S().customers.map(c=>BBCore.cleanPhone(c.phone)||BBCore.norm(c.name)));
+  let added=0;
+  pendingContacts.forEach(c=>{ const key=c.phone||BBCore.norm(c.name); if(existing.has(key)) return; existing.add(key); ensureCustomer(c.name,c.phone); added++; });
+  pendingContacts=[]; log('Import contacts',added+' customers'); closeModal(); save(added+' customers added ✓');
 }
 function renderCustomers(q){
   const t=T(); q=BBCore.norm(q||'');
@@ -878,22 +901,46 @@ function copyCryptoWallet(){
   if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(w).then(()=>toast('Crypto wallet copied ✓')).catch(()=>toast(w)); }
   else toast(w);
 }
-function more(){
-  const t=T();
-  main.innerHTML=`<h2 class="page">${t.more}</h2><div class="card"><div class="grid grid2">
-  ${ownerOnly()?`<button class="btn gold" onclick="BBApp.go('admin')">🛡️ ${t.adminPanel}</button>`:''}
-  ${extOn('online-store')?`<button class="btn light" onclick="BBApp.go('store')">🌐 Online Store</button>`:''}
-  <button class="btn gold" onclick="BBApp.go('extensions')">🧩 Extensions</button>
-  ${customExts().filter(e=>e.enabled!==false&&e.type==='link').map(e=>`<button class="btn light" onclick="window.open('${esc(e.url)}','_blank')">🧩 ${esc(e.name)}</button>`).join('')}
-  <button class="btn light" onclick="BBApp.go('purchases')">🚚 ${t.purchases}</button>
-  <button class="btn light" onclick="BBApp.go('expenses')">💸 ${t.expenses}</button>
-  <button class="btn light" onclick="BBApp.go('reports')">📊 ${t.reports}</button>
-  <button class="btn light" onclick="BBApp.go('settings')">⚙️ ${t.settings}</button>
-  <button class="btn light" onclick="BBApp.go('users')">👥 ${t.users}</button>
-  <button class="btn light" onclick="BBApp.go('activity')">🕘 ${t.activity}</button>
-  <button class="btn light" onclick="BBApp.go('backup')">💾 ${t.backup}</button>
-  <button class="btn gold" onclick="BBApp.go('help')">❓ Help / সাহায্য</button></div></div>`;
+function account(){
+  const t=T(), s=S(), u=BBStore.session||{};
+  const menuBtn=(icon,label,route,gold)=>`<button class="menu-row ${gold?'gold-row':''}" onclick="BBApp.go('${route}')"><span>${icon} ${label}</span><span>›</span></button>`;
+  main.innerHTML=`<h2 class="page">👤 ${t.account}</h2>
+  <div class="card profile-card"><div class="avatar">${esc((u.name||'D').slice(0,1).toUpperCase())}</div>
+  <div><strong>${esc(u.name||'')}</strong><br><span class="small muted">${esc(s.settings.shopName)} · ${esc(s.settings.phone)}</span><br><span class="badge ${ownerOnly()?'ok':''}">${ownerOnly()?'👑 Owner':'Staff'}</span> <span class="small muted">v${APP_VERSION}</span></div></div>
+  <div class="card"><h3>${t.controlCenter}</h3>
+  ${ownerOnly()?menuBtn('🛡️',t.adminPanel,'admin',true):''}
+  ${menuBtn('👥',t.userManage,'users')}
+  ${menuBtn('🧰',t.tools,'tools')}
+  ${menuBtn('⚙️',t.settings,'settings')}
+  ${menuBtn('🌐',t.onlineStore||'Online Store','store')}
+  ${menuBtn('📊',t.reports,'reports')}
+  ${menuBtn('💾',t.backup,'backup')}
+  ${menuBtn('📋',t.activity,'activity')}
+  ${menuBtn('❓',t.help||'Help','help')}
+  <button class="menu-row" onclick="document.getElementById('logoutBtn').click()"><span>🚪 Logout</span><span>›</span></button></div>`;
 }
+function tools(){
+  const t=T();
+  main.innerHTML=`<h2 class="page">🧰 ${t.tools}</h2>
+  <div class="card"><div class="options-grid">
+    <button onclick="BBApp.go('billing')"><span>🧾</span>${t.newBill}</button>
+    <button onclick="BBApp.go('baki')"><span>📒</span>${t.baki}</button>
+    <button onclick="BBApp.go('products')"><span>📦</span>${t.products}</button>
+    <button onclick="BBApp.go('purchases')"><span>🚚</span>${t.purchases}</button>
+    <button onclick="BBApp.go('expenses')"><span>💸</span>${t.expenses}</button>
+    <button onclick="BBApp.go('reports')"><span>📊</span>${t.reports}</button>
+    <button onclick="BBApp.go('store')"><span>🌐</span>${t.onlineStore||'Online Store'}</button>
+    <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
+    <button onclick="BBApp.go('users')"><span>👥</span>${t.userManage}</button>
+    <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
+    <button onclick="BBApp.go('activity')"><span>📋</span>${t.activity}</button>
+    <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
+    <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
+    ${ownerOnly()?`<button onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button>`:''}
+    ${customExts().filter(e=>e.enabled!==false&&e.type==='link').map(e=>`<button onclick="window.open('${esc(e.url)}','_blank')"><span>🧩</span>${esc(e.name)}</button>`).join('')}
+  </div></div>`;
+}
+function more(){ account(); }
 
 /* ---------- EXTENSIONS ---------- */
 function extensionsScreen(){
@@ -990,7 +1037,7 @@ function render(){
   if(!BBStore.session || locked){ renderAuth(); return; }
   document.getElementById('logoutBtn').style.display=''; document.getElementById('lockBtn').style.display=S().settings.pin?'':'none';
   renderNav();
-  ({dashboard,billing,products,baki,bills,more,purchases,expenses,reports,settings,users,activity,backup,admin:adminPanel,store:onlineStore,extensions:extensionsScreen,help}[route]||dashboard)();
+  ({dashboard,billing,products,baki,bills,more,account,tools,purchases,expenses,reports,settings,users,activity,backup,admin:adminPanel,store:onlineStore,extensions:extensionsScreen,help}[route]||dashboard)();
 }
 document.getElementById('langBtn').onclick=()=>{ S().settings.lang=(S().settings.lang==='bn'?'en':'bn'); BBStore.save(); render(); };
 document.getElementById('logoutBtn').onclick=()=>{ log('Logout',''); BBStore.setSession(null); BBStore.save(); render(); };
@@ -998,5 +1045,5 @@ document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=tr
 BBStore.initFirebase(()=>{ checkGoogleRedirect(); const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
 render();
 
-window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,copyDonateLink,openUpiDonate,copyCryptoWallet,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
+window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,copyDonateLink,openUpiDonate,copyCryptoWallet,importContacts,contactsFile,confirmImportContacts,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
