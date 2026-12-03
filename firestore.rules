@@ -1,10 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Dokanly shop data: only signed-in users of your shop can read/write.
-    // Replace the email list with your owner + staff Google emails,
-    // or keep request.auth != null for any signed-in user of your project.
+    // Each shop's data: signed-in users only
     match /shops/{shopId} {
+      allow read, write: if request.auth != null;
+    }
+    // Shop registry for App Owner control (name/phone/status only, no bills)
+    match /shops_meta/{shopId} {
       allow read, write: if request.auth != null;
     }
   }
