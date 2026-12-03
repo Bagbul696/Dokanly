@@ -36,3 +36,17 @@ npm test          # 15 tests: Excel import, billing, coins, extensions, reports
 npx cap sync android
 cd android && ./gradlew assembleDebug
 ```
+## 📸 Screenshots
+
+### Mobile App
+| Dashboard | Billing | Products |
+|---|---|---|
+| ![Mobile Dashboard](docs/screenshots/mobile-home.png) | ![Mobile Billing](docs/screenshots/mobile-billing.png) | ![Mobile Products](docs/screenshots/mobile-products.png) |
+
+### Computer (Web)
+| Dashboard | Billing | Reports |
+|---|---|---|
+| ![PC Dashboard](docs/screenshots/pc-dashboard.png) | ![PC Billing](docs/screenshots/pc-billing.png) | ![PC Reports](docs/screenshots/pc-reports.png) |
+
+## 🔄 Automatic Sync (Web + APK)
+Dokanly web and Android app share the **same data in real time** through Firebase on your own Google account. Make a bill on the phone and it appears on the computer instantly; add a product on the computer and it shows on the phone. Works offline too — changes sync automatically when internet returns. The header shows **● Synced ✓** when everything is up to date. Setup: see [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md).
