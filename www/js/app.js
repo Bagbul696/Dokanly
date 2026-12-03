@@ -90,20 +90,23 @@ function dashboard(){
   const low=BBCore.lowStock(s.products);
   const totalDue=s.customers.reduce((a,c)=>a+(c.due||0),0);
   main.innerHTML=`
+  <div class="action-grid2">
+    <button class="action-tile2 blue" onclick="BBApp.go('billing')"><span class="action-ic">🧾</span>${t.newBill}</button>
+    <button class="action-tile2 orange" onclick="BBApp.go('purchases')"><span class="action-ic">🚚</span>${t.purchase}</button>
+    <button class="action-tile2 navy" onclick="BBApp.go('products');setTimeout(()=>BBApp.productForm(),50)"><span class="action-ic">+</span>${t.addItem}</button>
+    <button class="action-tile2 green" onclick="BBApp.go('baki')"><span class="action-ic">₹</span>${t.getPayment}</button>
+  </div>
+  <button class="store-tile" onclick="BBApp.go('store')"><span class="store-ic">🌐</span><span><strong>${t.onlineStore||'Online Store'}</strong><small>${t.storeTileSub||'Your shop website — share & take orders on WhatsApp'}</small></span><span class="store-arrow">›</span></button>
   <div class="sale-card">
-    <div class="sale-top"><div><div class="sale-label">${t.todaysSale}</div><div class="sale-amount">${fmt(rep.sales)}</div></div>${ownerOnly()?`<span class="profit-badge">${t.profit} ${fmt(month.profit===rep.profit?rep.profit:rep.profit)}</span>`:''}</div>
-    <div class="sale-tiles">
+    <div class="sale-label">${t.todaysSale}</div>
+    <div class="sale-amount">${fmt(rep.sales)}</div>
+    ${ownerOnly()?`<span class="profit-badge">${t.profit} ${fmt(rep.profit)}</span>`:''}
+    <div class="sale-tiles white">
       <button class="sale-tile" onclick="BBApp.go('baki')"><span>${t.toCollect}</span><strong>${fmt(totalDue)}</strong></button>
-      <button class="sale-tile" onclick="BBApp.go('products')"><span>${t.lowStock}</span><strong>${low.length} ${t.items}</strong></button>
+      <button class="sale-tile" onclick="BBApp.go('products')"><span>${t.lowStock}</span><strong class="red">${low.length} ${t.items}</strong></button>
     </div>
-    <button class="sale-month" onclick="BBApp.go('reports')">${t.thisMonth}: ${t.todaysSale.toLowerCase().includes('sale')?'sale':'বিক্রি'} <strong>${fmt(month.sales)}</strong> • ${t.profit.toLowerCase()} <strong>${fmt(month.profit)}</strong> <span>›</span></button>
+    <button class="sale-month" onclick="BBApp.go('reports')">${t.thisMonth}: sale <strong>${fmt(month.sales)}</strong> • profit <strong>${fmt(month.profit)}</strong> <span>›</span></button>
   </div>
-  <div class="action-grid">
-    <button class="action-tile blue" onclick="BBApp.go('billing')"><span class="action-ic">🧾</span>${t.newBill}</button>
-    <button class="action-tile light-blue" onclick="BBApp.go('purchases')"><span class="action-ic">🚚</span>${t.purchase}</button>
-    <button class="action-tile cream" onclick="BBApp.go('products');setTimeout(()=>BBApp.productForm(),50)"><span class="action-ic">+</span>${t.addItem}</button>
-  </div>
-  <button class="get-payment" onclick="BBApp.go('baki')"><span class="rupee-ic">₹</span>${t.getPayment}</button>
   <div class="card glance">
     <div class="glance-head"><h3>${t.todayGlance}</h3><button class="link-btn" onclick="BBApp.go('bills')">${t.history} ›</button></div>
     <div class="glance-grid">
@@ -531,7 +534,18 @@ function exportReport(){
 function printReport(){ const pa=document.getElementById('printArea'); pa.innerHTML=`<div class="billA4"><h2>${esc(S().settings.shopName)} — ${T().reports} ${reportRange.from} → ${reportRange.to}</h2>${document.getElementById('repBox').innerHTML}</div>`; setTimeout(()=>window.print(),150); }
 
 /* ---------- ONLINE STORE (Shopify-style website builder) ---------- */
-function storeSettings(){ const s=S().settings; if(!s.store) s.store={enabled:true,title:s.shopName,tagline:'নতুন কালেকশন এসেছে! / New collection is here!',whatsapp:s.phone,deliveryCharge:60,freeAbove:999,cod:true,announcement:'সারা ভারতে ডেলিভারি · Cash on Delivery available'}; return s.store; }
+function storeSettings(){ const s=S().settings; if(!s.store) s.store={enabled:true,title:s.shopName,tagline:'নতুন কালেকশন এসেছে! / New collection is here!',whatsapp:s.phone,deliveryCharge:60,freeAbove:999,cod:true,theme:'classic',announcement:'সারা ভারতে ডেলিভারি · Cash on Delivery available'}; return s.store; }
+
+const STORE_THEMES={
+ classic:{name:'Classic Blue',desc:'Professional blue — best for every shop',head:'linear-gradient(135deg,#1557c7,#1d6ff2)',accent:'#f97316',bg:'#f4f8ff',card:'#ffffff',ink:'#1f2937',btn:'#1557c7',radius:'14px',font:'system-ui'},
+ fashion:{name:'Fashion Pink',desc:'Pink & purple — saree, dress, beauty',head:'linear-gradient(135deg,#db2777,#9333ea)',accent:'#db2777',bg:'#fdf2f8',card:'#ffffff',ink:'#3b1030',btn:'#db2777',radius:'18px',font:'Georgia,serif'},
+ minimal:{name:'Minimal White',desc:'Clean white — premium, simple look',head:'linear-gradient(135deg,#111827,#374151)',accent:'#111827',bg:'#ffffff',card:'#ffffff',ink:'#111827',btn:'#111827',radius:'6px',font:'system-ui'},
+ luxury:{name:'Dark Luxury',desc:'Black & gold — premium, rich feel',head:'linear-gradient(135deg,#111111,#2a2118)',accent:'#c9a227',bg:'#141414',card:'#1f1f1f',ink:'#f5ead2',btn:'#c9a227',radius:'12px',font:'Georgia,serif'},
+ fresh:{name:'Fresh Green',desc:'Green & fresh — grocery, daily needs',head:'linear-gradient(135deg,#047857,#10b981)',accent:'#f59e0b',bg:'#ecfdf5',card:'#ffffff',ink:'#123527',btn:'#059669',radius:'16px',font:'system-ui'},
+ royal:{name:'Royal Maroon',desc:'Maroon & gold — traditional, festive',head:'linear-gradient(135deg,#6b1220,#8a1f31)',accent:'#c9a227',bg:'#fdf8f2',card:'#ffffff',ink:'#2b1a1a',btn:'#6b1220',radius:'14px',font:'Georgia,serif'}
+};
+function pickTheme(k){ const st=storeSettings(); st.theme=k; log('Store theme',k); save('Theme: '+STORE_THEMES[k].name+' ✓'); }
+
 function onlineStore(){
   const t=T(), st=storeSettings(), s=S();
   main.innerHTML=`<h2 class="page">🌐 Online Store — Website</h2>
@@ -542,16 +556,22 @@ function onlineStore(){
   <div class="row"><div><label>WhatsApp order number</label><input id="stWa" value="${esc(st.whatsapp)}"></div><div><label>Delivery charge ₹</label><input id="stDel" type="number" value="${st.deliveryCharge}"></div><div><label>Free delivery above ₹</label><input id="stFree" type="number" value="${st.freeAbove}"></div></div>
   <label>Cash on Delivery</label><select id="stCod"><option value="on" ${st.cod?'selected':''}>ON</option><option value="off" ${!st.cod?'selected':''}>OFF</option></select>
   <p><button class="btn gold block" onclick="BBApp.saveStore()">Save Store Settings</button></p></div>
+  <div class="card"><h3>🎨 Store Theme — Shopify-style professional themes</h3><p class="small muted">Pick a theme. Your website design changes instantly — tap Preview to see it.</p>
+  <div class="theme-grid">${Object.entries(STORE_THEMES).map(([k,th])=>`<button class="theme-card ${(st.theme||'classic')===k?'sel':''}" onclick="BBApp.pickTheme('${k}')"><span class="theme-head" style="background:${th.head}"></span><strong>${th.name}</strong><small>${th.desc}</small>${(st.theme||'classic')===k?'<em>✓ Selected</em>':''}</button>`).join('')}</div></div>
   <div class="card"><h3>Publish your website</h3>
   <div class="row"><button class="btn gold" onclick="BBApp.previewStore()">👁 Preview Website</button><button class="btn light" onclick="BBApp.downloadStore()">⬇ Download Website File</button><button class="btn ok" onclick="BBApp.shareStoreLink()">Share on WhatsApp</button></div>
   <p class="small muted">Professional publishing (free): 1) Download the website file. 2) Go to Firebase Hosting or Netlify Drop (app.netlify.com/drop) and upload it — you get a live link like yourshop.web.app in 1 minute. 3) Share the link on WhatsApp / Facebook. With Firebase connected, the live website reads your latest products and stock automatically. Full steps are in the setup guide.</p>
   <p>${t.products}: <strong>${s.products.length}</strong> · In stock: <strong>${s.products.filter(p=>p.stock>0).length}</strong></p></div>`;
 }
 function saveStore(){ const st=storeSettings(); st.title=document.getElementById('stTitle').value.trim(); st.tagline=document.getElementById('stTag').value.trim(); st.announcement=document.getElementById('stAnn').value.trim(); st.whatsapp=document.getElementById('stWa').value.trim(); st.deliveryCharge=BBCore.num(document.getElementById('stDel').value); st.freeAbove=BBCore.num(document.getElementById('stFree').value); st.cod=document.getElementById('stCod').value==='on'; st.seoDescription=document.getElementById('stSeo').value.trim(); st.seoKeywords=document.getElementById('stSeoKw').value.trim(); log('Store settings',''); save('Store saved ✓'); }
-function storeDataJSON(){ const st=storeSettings(), s=S(); return {shop:s.settings.shopName,phone:s.settings.phone,upiId:s.settings.upiId,store:st,products:s.products.filter(p=>p.stock>0).map(p=>({name:p.name,category:p.category,size:p.size,colour:p.colour,price:p.sellPrice,mrp:p.mrp,stock:p.stock,barcode:p.barcode,coins:Math.floor(p.sellPrice/100)*(((s.settings.coins||{}).perHundred)||0)+(p.coinBonus||0)}))}; }
+function storeDataJSON(){ const st=storeSettings(), s=S(); const ph10=v=>String(v||'').replace(/\D/g,'').slice(-10);
+  const customers=s.customers.map(c=>({phone:ph10(c.phone),name:c.name,coins:c.coins||0,due:c.due||0,stamps:c.stamps||0}));
+  const orders=s.bills.filter(b=>!b.deleted).slice(-100).map(b=>({phone:ph10(b.customerPhone),billNo:b.billNo,date:b.date,total:b.grandTotal,items:(b.lines||[]).map(l=>l.name+' x'+l.qty),coinsEarned:b.coinsEarned||0}));
+  return {shop:s.settings.shopName,phone:s.settings.phone,upiId:s.settings.upiId,store:st,coinCfg:s.settings.coins||{},customers,orders,products:s.products.filter(p=>p.stock>0).map(p=>({name:p.name,category:p.category,size:p.size,colour:p.colour,price:p.sellPrice,mrp:p.mrp,stock:p.stock,barcode:p.barcode,coins:Math.floor(p.sellPrice/100)*(((s.settings.coins||{}).perHundred)||0)+(p.coinBonus||0)}))}; }
 function buildStoreHTML(){
   const data=JSON.stringify(storeDataJSON());
   const st2=storeSettings(), d2=storeDataJSON();
+  const TH=STORE_THEMES[st2.theme]||STORE_THEMES.classic;
   const seoDesc=esc(st2.seoDescription||(st2.title+' — '+(st2.tagline||'Online shop')+'. Order clothes and daily needs online with home delivery and Cash on Delivery. Call/WhatsApp '+st2.whatsapp));
   const ld={ '@context':'https://schema.org','@type':'Store',name:st2.title,description:st2.seoDescription||st2.tagline,telephone:st2.whatsapp,priceRange:'₹',makesOffer:d2.products.slice(0,20).map(p=>({'@type':'Offer',itemOffered:{'@type':'Product',name:p.name},price:p.price,priceCurrency:'INR',availability:p.stock>0?'https://schema.org/InStock':'https://schema.org/OutOfStock'})) };
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(st2.title)} — Online Shop | Buy Online, Home Delivery, COD</title>
@@ -561,20 +581,123 @@ function buildStoreHTML(){
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(st2.title)} — Online Shop"><meta property="og:description" content="${seoDesc}">
 <meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(st2.title)} — Online Shop"><meta name="twitter:description" content="${seoDesc}">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
-<style>body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:#fdf8f2;color:#2b1a1a}header{background:linear-gradient(135deg,#6b1220,#8a1f31);color:#fff;padding:22px 16px;text-align:center}header h1{margin:0;font-size:28px}.ann{background:#c9a227;color:#3a2400;text-align:center;padding:8px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:16px;max-width:1100px;margin:auto}.card{background:#fff;border:1px solid #eadfd2;border-radius:14px;padding:14px}.card h3{margin:6px 0;font-size:16px}.price{color:#6b1220;font-weight:800;font-size:18px}.mrp{text-decoration:line-through;color:#999;font-size:13px}button{background:#6b1220;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%}button.gold{background:#c9a227;color:#3a2400}.cart{position:fixed;right:14px;bottom:14px;background:#6b1220;color:#fff;border-radius:30px;padding:14px 20px;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer;font-weight:800}dialog{border:0;border-radius:16px;max-width:520px;width:92vw}input{width:100%;padding:11px;margin:6px 0;border:1.5px solid #d9c8b4;border-radius:10px}.x{float:right;background:#f6ead6;color:#6b1220;width:36px;height:36px;border-radius:50%}</style></head><body>
-<div class="ann" id="ann"></div><header><h1 id="title"></h1><p id="tag"></p></header>
-<div style="max-width:1100px;margin:auto;padding:12px 16px 0"><input id="q" placeholder="Search products / পণ্য খুঁজুন" oninput="render(this.value)"></div>
-<div class="grid" id="grid"></div><div class="cart" onclick="openCart()">🛒 Cart <span id="cc">0</span> · <span id="ct">₹0</span></div>
-<dialog id="dlg"><button class="x" onclick="dlg.close()">✕</button><h3>Your Order</h3><div id="items"></div><p id="tot"></p><input id="nm" placeholder="Your name / আপনার নাম"><input id="ph" placeholder="Mobile number"><input id="ad" placeholder="Full address with PIN"><button class="gold" onclick="order()">Order on WhatsApp</button><p style="font-size:12px;color:#777" id="codNote"></p></dialog>
-<script>const D=${data};let cart={};
-document.getElementById('title').textContent=D.store.title;document.getElementById('tag').textContent=D.store.tagline;document.getElementById('ann').textContent=D.store.announcement;
-function fmt(n){return '₹'+Number(n).toLocaleString('en-IN')}
-function render(q){q=(q||'').toLowerCase();document.getElementById('grid').innerHTML=D.products.filter(p=>!q||(p.name+' '+p.category).toLowerCase().includes(q)).map((p,i)=>'<div class="card"><div style="font-size:38px;text-align:center">👕</div><h3>'+p.name+'</h3><div>'+(p.size||'')+' '+(p.colour||'')+'</div><div class="price">'+fmt(p.price)+' '+(p.coins?' <span style="font-size:12px;color:#8a6d00">🪙 +'+p.coins+' coins</span>':'')+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div><button onclick="add('+i+')">Add to Cart</button></div>').join('')||'<p>No products found.</p>'}
-function add(i){cart[i]=(cart[i]||0)+1;upd()}
-function upd(){let c=0,t=0;for(const i in cart){c+=cart[i];t+=D.products[i].price*cart[i]}document.getElementById('cc').textContent=c;document.getElementById('ct').textContent=fmt(t)}
-function openCart(){let t=0,h='';for(const i in cart){const p=D.products[i];t+=p.price*cart[i];h+='<div>'+p.name+' x'+cart[i]+' = '+fmt(p.price*cart[i])+'</div>'}const del=t>=D.store.freeAbove?0:D.store.deliveryCharge;document.getElementById('items').innerHTML=h||'Cart is empty';document.getElementById('tot').innerHTML='Subtotal '+fmt(t)+'<br>Delivery '+(del?fmt(del):'FREE')+'<br><strong>Total '+fmt(t+del)+'</strong>';document.getElementById('codNote').textContent=D.store.cod?'Cash on Delivery available. UPI: '+(D.upiId||''):'Please pay by UPI: '+(D.upiId||'');dlg.showModal()}
-function order(){let t=0,lines=[];for(const i in cart){const p=D.products[i];t+=p.price*cart[i];lines.push(p.name+' x'+cart[i]+' = '+fmt(p.price*cart[i]))}const del=t>=D.store.freeAbove?0:D.store.deliveryCharge;const msg='New Order — '+D.shop+'\\n'+lines.join('\\n')+'\\nDelivery: '+(del?fmt(del):'FREE')+'\\nTotal: '+fmt(t+del)+'\\nName: '+nm.value+'\\nPhone: '+ph.value+'\\nAddress: '+ad.value;window.open('https://wa.me/91'+D.store.whatsapp.replace(/\\D/g,'').slice(-10)+'?text='+encodeURIComponent(msg),'_blank')}
-render('');upd();<\/script></body></html>`;
+<style>
+body{margin:0;font-family:${TH.font},system-ui,"Noto Sans Bengali",sans-serif;background:${TH.bg};color:${TH.ink};padding-bottom:86px}
+header{background:${TH.head};color:#fff;padding:20px 16px;text-align:center;position:relative}
+header h1{margin:0;font-size:27px;letter-spacing:.3px}header p{margin:5px 0 0;opacity:.92}
+.ann{background:${TH.accent};color:#fff;text-align:center;padding:9px;font-weight:700}
+.topbar{position:sticky;top:0;background:${TH.card};z-index:20;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.topbar input{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #ddd;border-radius:12px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px;max-width:1100px;margin:auto}
+.chip{border:1.5px solid ${TH.btn};background:transparent;color:${TH.btn};border-radius:20px;padding:7px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.chip.on{background:${TH.btn};color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:14px 16px;max-width:1100px;margin:auto}
+.card{background:${TH.card};border:1px solid rgba(0,0,0,.08);border-radius:${TH.radius};padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);position:relative}
+.card h3{margin:6px 0;font-size:16px}.price{color:${TH.btn};font-weight:800;font-size:18px}.mrp{text-decoration:line-through;color:#999;font-size:13px}
+.off{display:inline-block;background:${TH.accent};color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
+.coin{font-size:12px;color:#8a6d00;font-weight:700}
+button{background:${TH.btn};color:#fff;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%;margin-top:8px}
+button.gold{background:${TH.accent};color:#fff}button.ghost{background:transparent;color:${TH.btn};border:1.5px solid ${TH.btn}}
+.heart{position:absolute;top:10px;right:10px;background:#fff;border:1px solid #eee;width:36px;height:36px;border-radius:50%;font-size:17px;padding:0;margin:0;color:#999}
+.heart.on{color:#e11d48;border-color:#fda4af}
+.bottomnav{position:fixed;left:0;right:0;bottom:0;background:${TH.card};border-top:2px solid ${TH.accent};display:flex;z-index:30;box-shadow:0 -3px 14px rgba(0,0,0,.1)}
+.bottomnav button{flex:1;background:none;color:#666;border:0;border-radius:0;margin:0;padding:9px 2px 8px;font-size:12px}
+.bottomnav button .ic{display:block;font-size:21px}.bottomnav button.on{color:${TH.btn};font-weight:800}
+dialog{border:0;border-radius:16px;max-width:540px;width:92vw;max-height:88vh;overflow:auto}
+dialog input,dialog textarea{width:100%;box-sizing:border-box;padding:11px;margin:6px 0;border:1.5px solid #d9c8b4;border-radius:10px;font-size:15px}
+.x{float:right;background:#f6ead6;color:#333;width:36px;height:36px;border-radius:50%;margin:0;padding:0}
+.rowline{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eee}
+.qty button{width:34px;height:34px;padding:0;margin:0 3px;border-radius:50%}
+.statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:${TH.bg};border-radius:12px;padding:12px;text-align:center}.stat strong{display:block;font-size:21px;color:${TH.btn}}
+.section{display:none;max-width:1100px;margin:auto;padding:6px 16px}.section.on{display:block}
+.empty{text-align:center;color:#888;padding:26px 10px}
+.foot{text-align:center;color:#888;font-size:13px;padding:18px}
+</style></head><body>
+<div class="ann" id="ann"></div>
+<header><h1 id="title"></h1><p id="tag"></p></header>
+<div class="topbar"><input id="q" placeholder="🔍 Search products / পণ্য খুঁজুন" oninput="render(this.value)"></div>
+<div class="chips" id="chips"></div>
+
+<div class="section on" id="sec-home"><div class="grid" id="grid"></div></div>
+
+<div class="section" id="sec-cart"><h2>🛒 My Cart</h2><div id="cartItems"></div><div id="cartTot"></div>
+<input id="nm" placeholder="Your name / আপনার নাম"><input id="ph" placeholder="Mobile number (10 digit)"><textarea id="ad" placeholder="Full address with PIN / সম্পূর্ণ ঠিকানা"></textarea>
+<button class="gold" onclick="order()">Order on WhatsApp</button><p style="font-size:12px;color:#777" id="codNote"></p></div>
+
+<div class="section" id="sec-orders"><h2>📦 My Orders</h2><div id="ordersList"></div></div>
+
+<div class="section" id="sec-account"><h2>👤 My Account</h2><div id="accountBox"></div>
+<h3>❤️ My Wishlist</h3><div id="wishList"></div>
+<h3>🎁 Offers & Coins</h3><div id="offerBox"></div>
+<h3>📞 Help & Support</h3><p>Call / WhatsApp: <a id="helpPhone" href="#"></a></p>
+<button class="ghost" onclick="shareShop()">📤 Share this shop with friends</button></div>
+
+<div class="foot" id="foot"></div>
+<dialog id="dlg"><button class="x" onclick="dlg.close()">✕</button><div id="dlgBody"></div></dialog>
+<nav class="bottomnav">
+<button id="nav-home" class="on" onclick="show('home')"><span class="ic">🏠</span>Home</button>
+<button id="nav-cart" onclick="show('cart')"><span class="ic">🛒</span>Cart <span id="cc"></span></button>
+<button id="nav-orders" onclick="show('orders')"><span class="ic">📦</span>My Orders</button>
+<button id="nav-account" onclick="show('account')"><span class="ic">👤</span>Account</button>
+</nav>
+<script>const D=${data};
+let cart=JSON.parse(localStorage.getItem('store_cart')||'{}');
+let wish=JSON.parse(localStorage.getItem('store_wish')||'[]');
+let myOrders=JSON.parse(localStorage.getItem('store_myorders')||'[]');
+let acct=JSON.parse(localStorage.getItem('store_acct')||'null');
+let cat='All';
+function fmt(n){return '₹'+Number(n||0).toLocaleString('en-IN')}
+function ph10(v){return String(v||'').replace(/\\D/g,'').slice(-10)}
+document.getElementById('title').textContent=D.store.title;
+document.getElementById('tag').textContent=D.store.tagline;
+document.getElementById('ann').textContent=D.store.announcement;
+document.getElementById('foot').textContent=D.shop+' · '+D.phone+' · Powered by Dokanly';
+const hp=document.getElementById('helpPhone'); hp.textContent=D.store.whatsapp; hp.href='https://wa.me/91'+ph10(D.store.whatsapp);
+function cats(){const c=['All'];D.products.forEach(p=>{if(p.category&&!c.includes(p.category))c.push(p.category)});return c}
+function renderChips(){document.getElementById('chips').innerHTML=cats().map(c=>'<button class="chip '+(c===cat?'on':'')+'" onclick="setCat(\\''+c.replace(/'/g,'')+'\\')">'+c+'</button>').join('')}
+function setCat(c){cat=c;renderChips();render(document.getElementById('q').value)}
+function offPct(p){return p.mrp>p.price?Math.round((1-p.price/p.mrp)*100):0}
+function cardHTML(p,i){const off=offPct(p);return '<div class="card"><button class="heart '+(wish.includes(i)?'on':'')+'" onclick="toggleWish('+i+')">'+(wish.includes(i)?'❤️':'🤍')+'</button><div style="font-size:38px;text-align:center" onclick="detail('+i+')">👕</div><h3 onclick="detail('+i+')">'+p.name+'</h3><div>'+(p.size||'')+' '+(p.colour||'')+'</div>'+(off?'<span class="off">'+off+'% OFF</span> ':'')+'<div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<div class="coin">🪙 Earn +'+p.coins+' coins</div>':'')+'<button onclick="add('+i+')">Add to Cart</button></div>'}
+function render(q){q=(q||'').toLowerCase();document.getElementById('grid').innerHTML=D.products.map((p,i)=>({p,i})).filter(x=>(cat==='All'||x.p.category===cat)&&(!q||(x.p.name+' '+x.p.category+' '+(x.p.colour||'')).toLowerCase().includes(q))).map(x=>cardHTML(x.p,x.i)).join('')||'<p class="empty">No products found.</p>'}
+function detail(i){const p=D.products[i];document.getElementById('dlgBody').innerHTML='<div style="font-size:56px;text-align:center">👕</div><h3>'+p.name+'</h3><p>'+(p.category||'')+' '+(p.size||'')+' '+(p.colour||'')+'</p><div class="price">'+fmt(p.price)+' '+(p.mrp>p.price?'<span class="mrp">'+fmt(p.mrp)+'</span>':'')+'</div>'+(p.coins?'<p class="coin">🪙 Earn +'+p.coins+' coins on this item</p>':'')+'<p>Stock: '+(p.stock>0?'In stock ('+p.stock+')':'Out of stock')+'</p><button onclick="add('+i+');dlg.close()">Add to Cart</button><button class="ghost" onclick="toggleWish('+i+');dlg.close()">'+(wish.includes(i)?'Remove from Wishlist':'Add to Wishlist')+'</button>';dlg.showModal()}
+function toggleWish(i){wish=wish.includes(i)?wish.filter(x=>x!==i):wish.concat(i);localStorage.setItem('store_wish',JSON.stringify(wish));render(document.getElementById('q').value);renderAccount()}
+function add(i){cart[i]=(cart[i]||0)+1;saveCart()}
+function setQty(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<=0)delete cart[i];saveCart()}
+function saveCart(){localStorage.setItem('store_cart',JSON.stringify(cart));upd();renderCart()}
+function totals(){let c=0,t=0,cn=0;for(const i in cart){c+=cart[i];t+=D.products[i].price*cart[i];cn+=(D.products[i].coins||0)*cart[i]}const del=t===0?0:(t>=D.store.freeAbove?0:D.store.deliveryCharge);return{c,t,del,cn,grand:t+del}}
+function upd(){const x=totals();document.getElementById('cc').textContent=x.c?'('+x.c+')':''}
+function renderCart(){const x=totals();const el=document.getElementById('cartItems');if(!x.c){el.innerHTML='<p class="empty">🛒 Your cart is empty. Add products from Home.</p>';document.getElementById('cartTot').innerHTML='';return}
+el.innerHTML=Object.keys(cart).map(i=>{const p=D.products[i];return '<div class="rowline"><span><strong>'+p.name+'</strong><br>'+fmt(p.price)+' × '+cart[i]+'</span><span class="qty"><button onclick="setQty('+i+',-1)">−</button>'+cart[i]+'<button onclick="setQty('+i+',1)">+</button></span><strong>'+fmt(p.price*cart[i])+'</strong></div>'}).join('');
+document.getElementById('cartTot').innerHTML='<div class="rowline"><span>Subtotal</span><span>'+fmt(x.t)+'</span></div><div class="rowline"><span>Delivery</span><span>'+(x.del?fmt(x.del):'FREE')+'</span></div>'+(x.cn?'<div class="rowline"><span>Coins you will earn</span><span>🪙 +'+x.cn+'</span></div>':'')+'<div class="rowline"><strong>Total</strong><strong>'+fmt(x.grand)+'</strong></div>';
+document.getElementById('codNote').textContent=D.store.cod?'Cash on Delivery available. UPI: '+(D.upiId||''):'Please pay by UPI: '+(D.upiId||'');
+if(acct){document.getElementById('nm').value=acct.name||'';document.getElementById('ph').value=acct.phone||'';document.getElementById('ad').value=acct.address||''}}
+function order(){const x=totals();if(!x.c){alert('Cart is empty');return}const name=document.getElementById('nm').value.trim(),phone=ph10(document.getElementById('ph').value),addr=document.getElementById('ad').value.trim();if(!name||phone.length<10||!addr){alert('Please fill name, 10-digit mobile and full address.');return}
+const lines=Object.keys(cart).map(i=>D.products[i].name+' x'+cart[i]+' = '+fmt(D.products[i].price*cart[i]));
+const ord={date:new Date().toISOString(),total:x.grand,items:lines,coins:x.cn,status:'Order placed — shop will confirm on WhatsApp'};
+myOrders.unshift(ord);localStorage.setItem('store_myorders',JSON.stringify(myOrders));
+acct={name,phone,address:addr};localStorage.setItem('store_acct',JSON.stringify(acct));
+const msg='New Order — '+D.shop+'\\n'+lines.join('\\n')+'\\nDelivery: '+(x.del?fmt(x.del):'FREE')+'\\nTotal: '+fmt(x.grand)+(x.cn?'\\nCoins to earn: +'+x.cn:'')+'\\nName: '+name+'\\nPhone: '+phone+'\\nAddress: '+addr;
+cart={};saveCart();show('orders');
+window.open('https://wa.me/91'+ph10(D.store.whatsapp)+'?text='+encodeURIComponent(msg),'_blank')}
+function shopCustomer(){if(!acct)return null;return (D.customers||[]).find(c=>c.phone===acct.phone)||null}
+function renderOrders(){const el=document.getElementById('ordersList');let h='';
+if(acct){const shop=(D.orders||[]).filter(o=>o.phone===acct.phone);if(shop.length){h+='<h3>From shop records</h3>'+shop.slice().reverse().map(o=>'<div class="rowline"><span><strong>Bill #'+o.billNo+'</strong><br><small>'+new Date(o.date).toLocaleDateString('en-IN')+' · '+(o.items||[]).join(', ')+'</small>'+(o.coinsEarned?'<br><span class="coin">🪙 +'+o.coinsEarned+' coins</span>':'')+'</span><strong>'+fmt(o.total)+'</strong></div>').join('')}}
+if(myOrders.length){h+='<h3>Orders from this phone</h3>'+myOrders.map(o=>'<div class="rowline"><span><strong>'+new Date(o.date).toLocaleDateString('en-IN')+'</strong><br><small>'+o.items.join(', ')+'</small><br><small>'+o.status+'</small></span><strong>'+fmt(o.total)+'</strong></div>').join('')}
+el.innerHTML=h||'<p class="empty">📦 No orders yet. Login in Account with your mobile number to see shop orders.</p>'}
+function login(){const phone=ph10(document.getElementById('acPhone').value);const name=document.getElementById('acName').value.trim();if(phone.length<10){alert('Enter your 10-digit mobile number');return}acct={phone,name:name||((D.customers||[]).find(c=>c.phone===phone)||{}).name||'Customer',address:(acct&&acct.address)||''};localStorage.setItem('store_acct',JSON.stringify(acct));renderAccount();renderOrders();renderCart()}
+function logout(){acct=null;localStorage.removeItem('store_acct');renderAccount();renderOrders()}
+function renderAccount(){const el=document.getElementById('accountBox');const cust=shopCustomer();
+if(!acct){el.innerHTML='<p>Login with your mobile number to see your coins, dues and orders.</p><input id="acName" placeholder="Your name"><input id="acPhone" placeholder="Mobile number (10 digit)"><button onclick="login()">Login / Register</button>'}
+else{const coins=cust?cust.coins:0,due=cust?cust.due:0,stamps=cust?cust.stamps:0;const cv=(D.coinCfg&&D.coinCfg.valuePerCoin)||0.5;
+el.innerHTML='<p>👋 <strong>'+acct.name+'</strong> · '+acct.phone+'</p><div class="statgrid"><div class="stat"><strong>🪙 '+coins+'</strong>My Coins<br><small>= '+fmt(coins*cv)+'</small></div><div class="stat"><strong>'+fmt(due)+'</strong>My Due (Baki)</div><div class="stat"><strong>⭐ '+stamps+'/5</strong>Loyalty Stamps</div></div>'+(due>0?'<button class="gold" onclick="payDue()">Pay Due on UPI / WhatsApp</button>':'')+'<button class="ghost" onclick="logout()">Logout</button>'}
+document.getElementById('wishList').innerHTML=wish.length?wish.map(i=>'<div class="rowline"><span>'+D.products[i].name+'</span><span><strong>'+fmt(D.products[i].price)+'</strong> <button style="width:auto;padding:7px 12px" onclick="add('+i+')">Add</button></span></div>').join(''):'<p class="empty">No wishlist items yet. Tap 🤍 on any product.</p>';
+const cfg=D.coinCfg||{};document.getElementById('offerBox').innerHTML='<div class="rowline"><span>🪙 Earn coins</span><span>'+(cfg.perHundred||5)+' coins per ₹100</span></div><div class="rowline"><span>🎁 Loyalty gift</span><span>Gift on 6th purchase</span></div><div class="rowline"><span>🚚 Free delivery</span><span>Orders above '+fmt(D.store.freeAbove)+'</span></div>'+(D.store.cod?'<div class="rowline"><span>💵 Cash on Delivery</span><span>Available</span></div>':'')}
+function payDue(){const cust=shopCustomer();const msg='Hello '+D.shop+', I want to pay my due '+fmt(cust?cust.due:0)+'. My number: '+(acct?acct.phone:'');window.open('https://wa.me/91'+ph10(D.store.whatsapp)+'?text='+encodeURIComponent(msg),'_blank')}
+function shareShop(){const msg='🛍️ Shop online at '+D.shop+' — '+D.store.tagline+' Order here: '+location.href;if(navigator.share){navigator.share({title:D.shop,text:msg,url:location.href})}else{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}}
+function show(sec){['home','cart','orders','account'].forEach(x=>{document.getElementById('sec-'+x).classList.toggle('on',x===sec);document.getElementById('nav-'+x).classList.toggle('on',x===sec)});if(sec==='cart')renderCart();if(sec==='orders')renderOrders();if(sec==='account')renderAccount();window.scrollTo(0,0)}
+renderChips();render('');upd();renderCart();renderOrders();renderAccount();
+<\/script></body></html>`;
 }
 function previewStore(){ const w=window.open('','_blank'); w.document.write(buildStoreHTML()); w.document.close(); }
 function downloadStore(){ downloadText(buildStoreHTML(),'index.html'); log('Store website downloaded',''); BBStore.save(); toast('Website file downloaded ✓ Upload it to Firebase Hosting / Netlify Drop to go live'); }
@@ -742,5 +865,5 @@ document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=tr
 BBStore.initFirebase(()=>{ const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
 render();
 
-window.BBApp={go,closeModal,setup,login,googleLogin,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
+window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
