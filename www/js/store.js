@@ -81,8 +81,30 @@ function initFirebase(onReady){
 async function googleSignIn(){
   if(!firebaseReady) throw new Error('Firebase is not configured yet. Paste your Firebase config in js/firebase-config.js (see setup guide).');
   const provider=new firebase.auth.GoogleAuthProvider();
-  const res=await firebase.auth().signInWithPopup(provider);
+  const native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if(native){
+    await firebase.auth().signInWithRedirect(provider);
+    throw new Error('Google login page opened. Complete login and return to Dokanly.');
+  }
+  try{
+    const res=await firebase.auth().signInWithPopup(provider);
+    return res.user;
+  }catch(e){
+    if(e && (e.code==='auth/popup-blocked' || e.code==='auth/operation-not-supported-in-this-environment')){
+      await firebase.auth().signInWithRedirect(provider);
+      throw new Error('Google login page opened. Complete login and return to Dokanly.');
+    }
+    throw e;
+  }
+}
+async function googleRedirectResult(){
+  if(!firebaseReady) return null;
+  try{ const res=await firebase.auth().getRedirectResult(); return res && res.user ? res.user : null; }catch(e){ console.warn('google redirect',e); return null; }
+}
+async function emailSignIn(email,pass,create){
+  if(!firebaseReady) throw new Error('Firebase is not configured yet. Paste your Firebase config in js/firebase-config.js (see setup guide).');
+  const res = create ? await firebase.auth().createUserWithEmailAndPassword(email,pass) : await firebase.auth().signInWithEmailAndPassword(email,pass);
   return res.user;
 }
-window.BBStore={ get state(){return state;}, set state(v){state=v;}, save, log, sha256, get session(){return session;}, setSession, isOwner, initFirebase, googleSignIn, get firebaseReady(){return firebaseReady;} };
+window.BBStore={ get state(){return state;}, set state(v){state=v;}, save, log, sha256, get session(){return session;}, setSession, isOwner, initFirebase, googleSignIn, googleRedirectResult, emailSignIn, get firebaseReady(){return firebaseReady;} };
 })();
