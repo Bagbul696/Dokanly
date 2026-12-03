@@ -91,5 +91,13 @@ test('extensions: custom fields + validation',()=>{
   assert.ok(Core.validateExtension({name:'x',type:'link',url:'notaurl'}).length>0);
   assert.strictEqual(Core.validateExtension({name:'x',type:'link',url:'https://example.com'}).length,0);
 });
+test('contacts import: vCard and CSV parsing',()=>{
+  const vcf='BEGIN:VCARD\nVERSION:3.0\nFN:Rahim Uddin\nTEL;TYPE=CELL:+91 98765 43210\nEND:VCARD\nBEGIN:VCARD\nFN:Karim\nTEL:9123456780\nEND:VCARD';
+  const v=Core.parseContacts(vcf);
+  assert.strictEqual(v.length,2); assert.strictEqual(v[0].name,'Rahim Uddin'); assert.strictEqual(v[0].phone,'9876543210');
+  const csv='Name,Phone\nSita Devi,9000011111\nSita Devi,9000011111\n';
+  const c=Core.parseContacts(csv);
+  assert.strictEqual(c.length,1); assert.strictEqual(c[0].phone,'9000011111');
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed?1:0);
