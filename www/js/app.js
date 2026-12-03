@@ -163,6 +163,7 @@ function dashboard(){
     <button onclick="BBApp.go('store')"><span>🌐</span>${t.onlineStore||'Online Store'}</button>
     <button onclick="BBApp.go('bills')"><span>🕐</span>${t.history}</button>
     <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
+    ${ownerOnly()?`<button onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button>`:''}
     <button onclick="BBApp.go('users')"><span>👥</span>${t.users}</button>
     <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
     <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
@@ -780,13 +781,17 @@ function settings(){
   <p class="small muted">Example: 5 coins per ₹100, 1 coin = ₹0.50 → customer spending ₹1,000 earns 50 coins = ₹25 off next time. You can also set a per-product coin bonus in the product form.</p>
   <p><button class="btn gold block" onclick="BBApp.saveSettings()">${t.save}</button></p>
   <h3>🎨 Theme / রঙ</h3><div class="row"><div><label>Main colour</label><input type="color" id="seThemeP" value="${(s.theme||{}).primary||'#6b1220'}"></div><div><label>Accent colour</label><input type="color" id="seThemeA" value="${(s.theme||{}).accent||'#c9a227'}"></div></div>
+  <h3>☕ Donate / Buy Me a Coffee</h3>
+  <label>Buy Me a Coffee link</label><input id="seDonateUrl" value="${esc(s.donateUrl||'')}" placeholder="https://www.buymeacoffee.com/yourname">
+  <label>Donate UPI ID (blank = use shop UPI ID)</label><input id="seDonateUpi" value="${esc(s.donateUpiId||'')}" placeholder="yourname@upi">
+  <p class="small muted">GitHub donate button points to your public donate page. Paste your Buy Me a Coffee link here after creating it, and the Admin Panel donate buttons will use it.</p>
   <h3>🔄 App Update</h3><p class="small muted">Current version: <strong>${APP_VERSION}</strong></p>
   <label>Update check URL (version.json link)</label><input id="seUpdateUrl" value="${esc(s.updateUrl||'')}" placeholder="https://your-site.web.app/version.json">
   <p><button class="btn light block" onclick="BBApp.checkUpdate()">Check for Update</button></p><div id="updateBox"></div>
   <p class="small muted">${BBStore.firebaseReady?'✅ Firebase connected — data syncs in real time, daily backup on.':'Local mode. Paste your Firebase config in js/firebase-config.js for real-time sync + daily cloud backup (setup guide).'}</p></div>`;
 }
 function setLogo(input){ const f=input.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ S().settings.logo=e.target.result; BBStore.save(); render(); }; r.readAsDataURL(f); }
-function saveSettings(){ const v=id=>document.getElementById(id).value.trim(); Object.assign(S().settings,{shopName:v('seShop'),phone:v('sePhone'),upiId:v('seUpi'),gstin:v('seGstin'),address:v('seAddr'),footer:v('seFooter'),printSize:document.getElementById('sePrint').value,pin:v('sePin'),theme:{primary:document.getElementById('seThemeP').value,accent:document.getElementById('seThemeA').value},updateUrl:v('seUpdateUrl'),coins:{enabled:document.getElementById('seCoinOn').value==='on',perHundred:BBCore.num(document.getElementById('seCoinPer').value),valuePerCoin:BBCore.num(document.getElementById('seCoinVal').value),maxRedeemPct:BBCore.num(document.getElementById('seCoinMax').value),minRedeem:BBCore.num(document.getElementById('seCoinMin').value)}}); log('Settings updated',''); save('Saved ✓'); }
+function saveSettings(){ const v=id=>document.getElementById(id).value.trim(); Object.assign(S().settings,{shopName:v('seShop'),phone:v('sePhone'),upiId:v('seUpi'),gstin:v('seGstin'),address:v('seAddr'),footer:v('seFooter'),printSize:document.getElementById('sePrint').value,pin:v('sePin'),theme:{primary:document.getElementById('seThemeP').value,accent:document.getElementById('seThemeA').value},updateUrl:v('seUpdateUrl'),donateUrl:v('seDonateUrl'),donateUpiId:v('seDonateUpi'),coins:{enabled:document.getElementById('seCoinOn').value==='on',perHundred:BBCore.num(document.getElementById('seCoinPer').value),valuePerCoin:BBCore.num(document.getElementById('seCoinVal').value),maxRedeemPct:BBCore.num(document.getElementById('seCoinMax').value),minRedeem:BBCore.num(document.getElementById('seCoinMin').value)}}); log('Settings updated',''); save('Saved ✓'); }
 function users(){
   const t=T();
   main.innerHTML=`<h2 class="page">${t.users}</h2><div class="card">${S().users.map(u=>`<div class="list-item"><span><strong>${esc(u.name)}</strong> ${esc(u.mobile||u.googleEmail||'')}</span><span class="badge">${u.role==='owner'?t.owner:t.staff}</span></div>`).join('')}
@@ -803,9 +808,70 @@ function backup(){
 }
 function doBackup(){ downloadText(JSON.stringify(S(),null,2),'dokanly-backup-'+todayStr()+'.json'); S().settings.lastBackup=todayStr(); log('Manual backup',''); BBStore.save(); toast('Backup downloaded ✓'); }
 function doRestore(input){ const f=input.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ try{ const data=JSON.parse(e.target.result); if(!data.settings) throw new Error('Invalid backup file'); BBStore.state=data; log('Restore backup',''); save('Restored ✓'); }catch(err){ toast(err.message); } }; r.readAsText(f); }
+function adminPanel(){
+  const t=T(), s=S(), today=todayStr();
+  if(!ownerOnly()){
+    main.innerHTML=`<h2 class="page">🛡️ ${t.adminPanel}</h2><div class="card"><p><strong>${t.ownerOnly}</strong></p><p class="muted">This panel is only for the shop owner. Staff cannot open admin controls.</p><p><button class="btn gold block" onclick="BBApp.go('dashboard')">${t.home}</button></p></div>`;
+    return;
+  }
+  const rep=BBCore.reportSummary(s.bills,today,today);
+  const low=BBCore.lowStock(s.products);
+  const totalDue=s.customers.reduce((a,c)=>a+(c.due||0),0);
+  const stockVal=BBCore.stockValue(s.products);
+  const owner=(s.users||[]).find(u=>u.role==='owner')||{};
+  main.innerHTML=`<h2 class="page">🛡️ ${t.adminPanel}</h2>
+  <div class="card"><h3>${esc(s.settings.shopName)}</h3><p class="small muted">${t.ownerOnly} · ${esc(owner.name||BBStore.session.name||'')} · Dokanly v${APP_VERSION}</p>
+  <div class="glance-grid">
+    <div><span>${t.todaysSale}</span><strong>${fmt(rep.sales)}</strong></div>
+    <div><span>${t.profit}</span><strong>${fmt(rep.profit)}</strong></div>
+    <div><span>${t.toCollect}</span><strong>${fmt(totalDue)}</strong></div>
+    <div><span>${t.stockValue}</span><strong>${fmt(stockVal)}</strong></div>
+    <div><span>${t.products}</span><strong>${s.products.length}</strong></div>
+    <div><span>${t.lowStock}</span><strong>${low.length} ${t.items}</strong></div>
+    <div><span>${t.customers}</span><strong>${s.customers.length}</strong></div>
+    <div><span>${t.users}</span><strong>${s.users.length}</strong></div>
+  </div>
+  <p class="small muted">${BBStore.firebaseReady?'✅ Firebase connected — phone + computer sync is ON.':'⚠️ Local mode — Firebase sync is not connected yet.'} Last backup: ${esc(s.settings.lastBackup||'-')}</p></div>
+  <div class="card"><h3>Owner Controls</h3><div class="options-grid">
+    <button onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button>
+    <button onclick="BBApp.go('users')"><span>👥</span>${t.users}</button>
+    <button onclick="BBApp.go('store')"><span>🌐</span>${t.onlineStore||'Online Store'}</button>
+    <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
+    <button onclick="BBApp.go('reports')"><span>📊</span>${t.reports}</button>
+    <button onclick="BBApp.go('products')"><span>📦</span>${t.products}</button>
+    <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
+    <button onclick="BBApp.go('activity')"><span>📋</span>${t.activity}</button>
+    <button onclick="BBApp.go('purchases')"><span>🚚</span>${t.purchases}</button>
+    <button onclick="BBApp.go('expenses')"><span>💸</span>${t.expenses}</button>
+    <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
+    <button onclick="BBApp.go('dashboard')"><span>🏠</span>${t.home}</button>
+  </div></div>
+  <div class="card"><h3>☕ ${t.supportDokanly}</h3>
+  <p class="small muted">GitHub donate button and public donate page are ready. Add your Buy Me a Coffee link or UPI ID in Settings to receive donations.</p>
+  <p class="small"><strong>Donate page:</strong> ${esc(donatePageUrl())}</p>
+  <p class="small"><strong>Buy Me a Coffee:</strong> ${s.settings.donateUrl?esc(s.settings.donateUrl):'Not set yet — add it in Settings'}</p>
+  <p class="small"><strong>UPI:</strong> ${donateUpiId()?esc(donateUpiId()):'Not set yet — add UPI ID in Settings'}</p>
+  <div class="row"><button class="btn gold" onclick="window.open('${esc(donatePageUrl())}','_blank')">Open Donate Page</button><button class="btn light" onclick="BBApp.copyDonateLink()">Copy Donate Link</button></div>
+  <div class="row" style="margin-top:10px"><button class="btn light" onclick="BBApp.openUpiDonate(50)">Donate ₹50 via UPI</button><button class="btn light" onclick="BBApp.go('settings')">Set Donate Link</button></div></div>
+  <div class="card"><h3>Staff Safety</h3><p class="small muted">Staff can bill and receive payments, but staff cannot see profit, delete bills, change prices, or open this Admin Panel.</p></div>`;
+}
+function donatePageUrl(){ return (S().settings.donateUrl||'').trim() || 'https://bagbul696.github.io/Dokanly/#donate'; }
+function donateUpiId(){ return (S().settings.donateUpiId||S().settings.upiId||'').trim(); }
+function copyDonateLink(){
+  const url=donatePageUrl();
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(()=>toast('Donate link copied ✓')).catch(()=>toast(url)); }
+  else toast(url);
+}
+function openUpiDonate(amount){
+  const upi=donateUpiId();
+  if(!upi){ toast('Add your UPI ID in Settings first'); go('settings'); return; }
+  const url=`upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(S().settings.shopName)}&am=${Number(amount||50).toFixed(2)}&cu=INR&tn=${encodeURIComponent('Donate to Dokanly')}`;
+  window.location.href=url;
+}
 function more(){
   const t=T();
   main.innerHTML=`<h2 class="page">${t.more}</h2><div class="card"><div class="grid grid2">
+  ${ownerOnly()?`<button class="btn gold" onclick="BBApp.go('admin')">🛡️ ${t.adminPanel}</button>`:''}
   ${extOn('online-store')?`<button class="btn light" onclick="BBApp.go('store')">🌐 Online Store</button>`:''}
   <button class="btn gold" onclick="BBApp.go('extensions')">🧩 Extensions</button>
   ${customExts().filter(e=>e.enabled!==false&&e.type==='link').map(e=>`<button class="btn light" onclick="window.open('${esc(e.url)}','_blank')">🧩 ${esc(e.name)}</button>`).join('')}
@@ -914,7 +980,7 @@ function render(){
   if(!BBStore.session || locked){ renderAuth(); return; }
   document.getElementById('logoutBtn').style.display=''; document.getElementById('lockBtn').style.display=S().settings.pin?'':'none';
   renderNav();
-  ({dashboard,billing,products,baki,bills,more,purchases,expenses,reports,settings,users,activity,backup,store:onlineStore,extensions:extensionsScreen,help}[route]||dashboard)();
+  ({dashboard,billing,products,baki,bills,more,purchases,expenses,reports,settings,users,activity,backup,admin:adminPanel,store:onlineStore,extensions:extensionsScreen,help}[route]||dashboard)();
 }
 document.getElementById('langBtn').onclick=()=>{ S().settings.lang=(S().settings.lang==='bn'?'en':'bn'); BBStore.save(); render(); };
 document.getElementById('logoutBtn').onclick=()=>{ log('Logout',''); BBStore.setSession(null); BBStore.save(); render(); };
@@ -922,5 +988,5 @@ document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=tr
 BBStore.initFirebase(()=>{ checkGoogleRedirect(); const m=document.getElementById('modal'); if(!m || m.classList.contains('hidden') || !m.innerHTML) render(); });
 render();
 
-window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
+window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,emailLogin,copyDonateLink,openUpiDonate,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
