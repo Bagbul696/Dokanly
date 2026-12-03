@@ -27,7 +27,7 @@ Professional shop management for a small shop in West Bengal: **Android APK + we
 
 Dokanly is free. If it helps your shop, you can support future updates here: https://bagbul696.github.io/Dokanly/#donate
 
-The owner can add a Buy Me a Coffee link and UPI ID inside Dokanly Admin Panel → Settings.
+UPI donation: **9734984453@upi** (QR code on the donate page). Crypto donation option is ready in Dokanly Admin Panel → Settings; add only a public wallet address there.
 
 ## Quick start
 1. Install `dokanly.apk` (or open `www/index.html`), create the Owner account.
