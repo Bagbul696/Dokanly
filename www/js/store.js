@@ -69,9 +69,9 @@ function initFirebase(onReady, onMeta){
   if(!cfg || !cfg.apiKey || cfg.apiKey.indexOf('PASTE')===0){ if(badge){badge.textContent='● Local'; badge.style.color='#e8c766';} return; }
   const load=(src)=>new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
   Promise.all([
-    load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js'),
-    load('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js'),
-    load('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js')
+    load('js/vendor/firebase-app-compat.js'),
+    load('js/vendor/firebase-auth-compat.js'),
+    load('js/vendor/firebase-firestore-compat.js')
   ]).then(()=>{
     firebase.initializeApp(cfg);
     db=firebase.firestore();

@@ -1,7 +1,7 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.1.1';
+const APP_VERSION='1.1.2';
 try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
@@ -1395,6 +1395,7 @@ function resetStaffPassword(userId){
 /* ---------- RENDER / INIT ---------- */
 function applyTheme(){ const th=S().settings.theme||{}; if(th.primary) document.documentElement.style.setProperty('--maroon',th.primary); if(th.accent) document.documentElement.style.setProperty('--gold',th.accent); }
 function render(){
+  const bs=document.getElementById('bootSplash'); if(bs) bs.remove();
   applyTheme();
   document.getElementById('brandShop').textContent=S().settings.shopName;
   document.getElementById('langBtn').textContent=(S().settings.lang==='bn'?'EN':'BN');
