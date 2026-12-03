@@ -1,7 +1,10 @@
 :root{--maroon:#6b1220;--maroon2:#8a1f31;--gold:#c9a227;--gold2:#e8c766;--bg:#fdf8f2;--card:#fff;--ink:#2b1a1a;--muted:#7a6a6a;--ok:#1e7d46;--bad:#b3261e;--line:#eadfd2}
 *{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Bengali","Hind Siliguri",Segoe UI,Roboto,sans-serif;font-size:16px}
 button,input,select,textarea{font:inherit}
-#topbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--maroon),var(--maroon2));color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#topbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--maroon),var(--maroon2));color:#fff;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+body.native-app #topbar{padding-top:calc(max(env(safe-area-inset-top,0px),30px) + 10px)}
+body.native-app #bottomnav{padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(max-width:480px){.sync-badge{font-size:11px;white-space:nowrap}.brand strong{font-size:17px}}
 .brand{display:flex;gap:10px;align-items:center}.brand-mark{width:40px;height:40px;border-radius:10px;background:var(--gold);color:var(--maroon);display:grid;place-items:center;font-weight:900;font-size:24px}
 .brand strong{display:block;font-size:19px;line-height:1}.brand small{color:var(--gold2);font-size:12px;letter-spacing:.4px}
 .top-actions{display:flex;gap:6px;align-items:center}.sync-badge{color:#9be29b;font-size:12px}
