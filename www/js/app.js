@@ -1,7 +1,7 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.0.3';
+const APP_VERSION='1.0.4';
 try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
@@ -27,7 +27,7 @@ function modal(html){
 function closeModal(){ document.getElementById('modalRoot').innerHTML=''; const s=document.getElementById('scanBox'); if(s&&window._scanner){ window._scanner.clear().catch(()=>{}); window._scanner=null; } }
 
 /* ---------- NAV ---------- */
-const NAV=[['dashboard','🏠','home'],['products','📦','products'],['billing','🧾','sale'],['bills','🕐','bills'],['account','👤','account']];
+const NAV=[['dashboard','🏠','home'],['billing','🧾','sale'],['account','👤','account']];
 function renderNav(){ nav.innerHTML=NAV.map(([r,ic,k])=>`<button class="${route===r?'active':''}" onclick="BBApp.go('${r}')"><span class="ic">${ic}</span>${T()[k]}</button>`).join(''); }
 function go(r){ route=r; render(); window.scrollTo(0,0); }
 
@@ -864,8 +864,10 @@ function adminPanel(){
     <button onclick="BBApp.go('extensions')"><span>🧩</span>${t.extensions||'Extensions'}</button>
     <button onclick="BBApp.go('reports')"><span>📊</span>${t.reports}</button>
     <button onclick="BBApp.go('products')"><span>📦</span>${t.products}</button>
+    <button onclick="BBApp.go('bills')"><span>🕐</span>${t.history}</button>
     <button onclick="BBApp.go('backup')"><span>💾</span>${t.backup}</button>
     <button onclick="BBApp.go('activity')"><span>📋</span>${t.activity}</button>
+    <button onclick="BBApp.go('bills')"><span>🕐</span>${t.history}</button>
     <button onclick="BBApp.go('purchases')"><span>🚚</span>${t.purchases}</button>
     <button onclick="BBApp.go('expenses')"><span>💸</span>${t.expenses}</button>
     <button onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>
@@ -904,13 +906,17 @@ function copyCryptoWallet(){
 function account(){
   const t=T(), s=S(), u=BBStore.session||{};
   const menuBtn=(icon,label,route,gold)=>`<button class="menu-row ${gold?'gold-row':''}" onclick="BBApp.go('${route}')"><span>${icon} ${label}</span><span>›</span></button>`;
+  const big3 = ownerOnly()
+    ? `<button class="big-opt gold" onclick="BBApp.go('admin')"><span>🛡️</span>${t.adminPanel}</button><button class="big-opt blue" onclick="BBApp.go('users')"><span>👥</span>${t.userManage}</button><button class="big-opt green" onclick="BBApp.go('tools')"><span>🧰</span>${t.tools}</button>`
+    : `<button class="big-opt green" onclick="BBApp.go('tools')"><span>🧰</span>${t.tools}</button><button class="big-opt blue" onclick="BBApp.go('settings')"><span>⚙️</span>${t.settings}</button><button class="big-opt gold" onclick="BBApp.go('help')"><span>❓</span>${t.help||'Help'}</button>`;
   main.innerHTML=`<h2 class="page">👤 ${t.account}</h2>
   <div class="card profile-card"><div class="avatar">${esc((u.name||'D').slice(0,1).toUpperCase())}</div>
   <div><strong>${esc(u.name||'')}</strong><br><span class="small muted">${esc(s.settings.shopName)} · ${esc(s.settings.phone)}</span><br><span class="badge ${ownerOnly()?'ok':''}">${ownerOnly()?'👑 Owner':'Staff'}</span> <span class="small muted">v${APP_VERSION}</span></div></div>
+  <div class="big3">${big3}</div>
   <div class="card"><h3>${t.controlCenter}</h3>
-  ${ownerOnly()?menuBtn('🛡️',t.adminPanel,'admin',true):''}
-  ${menuBtn('👥',t.userManage,'users')}
-  ${menuBtn('🧰',t.tools,'tools')}
+  ${menuBtn('📦',t.products,'products')}
+  ${menuBtn('📒',t.baki,'baki')}
+  ${menuBtn('🕐',t.history,'bills')}
   ${menuBtn('⚙️',t.settings,'settings')}
   ${menuBtn('🌐',t.onlineStore||'Online Store','store')}
   ${menuBtn('📊',t.reports,'reports')}
