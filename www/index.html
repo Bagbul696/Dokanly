@@ -19,14 +19,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/app.css">
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="js/vendor/xlsx.full.min.js"></script>
+<script src="js/vendor/qrcode.min.js"></script>
+<script src="js/vendor/JsBarcode.all.min.js"></script>
+<script src="js/vendor/html5-qrcode.min.js"></script>
 <script src="js/firebase-config.js"></script>
 </head>
 <body>
-<div id="bootSplash" style="position:fixed;inset:0;background:linear-gradient(135deg,#1450d8,#0d3aa8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;z-index:9999"><div style="font-size:64px">🧾</div><div style="font-size:26px;font-weight:900;letter-spacing:1px">Dokanly</div><div style="opacity:.85;margin-top:6px">Loading your shop…</div></div>
+<div id="bootSplash" style="position:fixed;inset:0;background:linear-gradient(135deg,#1450d8,#0d3aa8);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,sans-serif;z-index:9999"><div style="font-size:64px">🧾</div><div style="font-size:26px;font-weight:900;letter-spacing:1px">Dokanly</div><div style="opacity:.85;margin-top:6px">Loading your shop…</div><div id="bootMsg" style="margin-top:14px;font-size:13px;max-width:85%;text-align:center"></div></div>
+<script>window.addEventListener("error",function(e){var m=document.getElementById("bootMsg");if(m)m.textContent="Error: "+(e.message||"script error");});setTimeout(function(){var b=document.getElementById("bootSplash");if(b){var m=document.getElementById("bootMsg");if(m&&!m.textContent)m.textContent="Taking long… tap to continue";b.onclick=function(){b.remove();};}},8000);</script>
 <div id="app">
   <header id="topbar">
     <div class="brand"><span class="brand-mark">D</span><div><strong id="brandName">Dokanly</strong><small id="brandShop">BAGBUL BASTRALAY</small></div></div>

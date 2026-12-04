@@ -1,7 +1,7 @@
 /* Dokanly — main app */
 (function(){
 'use strict';
-const APP_VERSION='1.1.2';
+const APP_VERSION='1.1.3';
 try{ if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform()) document.body.classList.add('native-app'); }catch(e){}
 const S=()=>BBStore.state, T=()=>BBI18N[S().settings.lang||'bn'];
 const main=document.getElementById('main'), nav=document.getElementById('bottomnav');
@@ -1408,8 +1408,7 @@ function render(){
 document.getElementById('langBtn').onclick=()=>{ S().settings.lang=(S().settings.lang==='bn'?'en':'bn'); BBStore.save(); render(); };
 document.getElementById('logoutBtn').onclick=()=>logoutApp();
 document.getElementById('lockBtn').onclick=()=>{ if(S().settings.pin){ locked=true; render(); } };
-BBStore.initFirebase(()=>{ checkGoogleRedirect(); render(); }, ()=>{ BBStore.getGlobalNotice().then(n=>{ window._notice=n; }).catch(()=>{}); render(); });
-render();
+try{ BBStore.initFirebase(()=>{ checkGoogleRedirect(); render(); }, ()=>{ BBStore.getGlobalNotice().then(n=>{ window._notice=n; }).catch(()=>{}); render(); }); render(); }catch(e){ var b=document.getElementById('bootSplash'); if(b){ var m=document.getElementById('bootMsg'); if(m)m.textContent='Error: '+e.message+' — tap to continue'; b.onclick=function(){b.remove();}; } }
 
 window.BBApp={go,closeModal,pickTheme,setup,login,googleLogin,setAuthTab,togglePass,forgotPassword,sendResetLink,completeGoogleShop,logout:logoutApp,hideSetup,photoPicked,voiceBill,voiceBillText,applyCouponCode,saveCoupon,toggleCoupon,deleteCoupon,sendSupplierOrder,saveDayClose,whatsappSummary,createEmi,payEmi,markAtt,paySalary,restoreRecycle,purgeRecycle,downloadCa,copyText,switchToShop,addNewShop,ownerSetStatus,ownerSetPremium,sendNotice,clearNotice,shareBackup,resetStaffPassword,copyDonateLink,openUpiDonate,copyCryptoWallet,importContacts,contactsFile,confirmImportContacts,pinKey,productForm,saveProduct,deleteProduct,adjustForm,saveAdjust,categoriesForm,addCat,renameCat,deleteCat,printLabels,downloadTemplate,exportProducts,importForm,readImportFile,previewImport,doImport,renderProductList,posResults,posEnter,addToCart,setQty,removeCart,setCustomer,setDiscount,setCoinRedeem,setGst,setPayMode,setSplit,saveBill,holdBill,resumeHold,deleteHold,scanBarcode,manualBarcode,voiceSearch,printBill,shareBill,renderBillList,viewBill,deleteBill,returnForm,doReturn,renderCustomers,customerForm,saveCustomer,receiveForm,doReceive,remindDue,customerHistory,purchaseForm,savePurchase,paySupplier,expenseForm,saveExpense,setRange,applyRange,exportReport,printReport,saveStore,previewStore,downloadStore,shareStoreLink,setLogo,saveSettings,addUser,doBackup,doRestore,toggleExt,toggleCustomExt,deleteCustomExt,extForm,extTypeChange,saveExt,exportExts,importExts,checkUpdate};
 })();
